@@ -24,15 +24,23 @@ const STORAGE_KEY = "icons";
 export default function plugin(bb: BbPluginApi): void {
   const read = async (): Promise<ProjectIcons> => (await bb.storage.kv.get<ProjectIcons>(STORAGE_KEY)) ?? {};
 
+  // Saves run one at a time: two overlapping saves would read the same map and the later write would drop the earlier one.
+  let pending: Promise<unknown> = Promise.resolve();
+
   bb.rpc.register(rpcContract, {
     icons_list: async () => ({ icons: await read() }),
-    icons_set: async ({ projectId, icon }) => {
-      const next: Record<string, string> = { ...(await read()) };
-      if (icon === "") delete next[projectId];
-      else next[projectId] = icon;
-      await bb.storage.kv.set(STORAGE_KEY, next);
-      bb.realtime.publish(ICONS_CHANGED, null);
-      return { icons: next };
+    icons_set: ({ projectId, icon }) => {
+      const save = pending.then(async () => {
+        const next: Record<string, string> = { ...(await read()) };
+        if (icon === "") delete next[projectId];
+        else next[projectId] = icon;
+        await bb.storage.kv.set(STORAGE_KEY, next);
+        bb.realtime.publish(ICONS_CHANGED, null);
+        return { icons: next };
+      });
+      // A failed save must not block the ones queued behind it.
+      pending = save.catch(() => undefined);
+      return save;
     },
   });
 }
