@@ -6,6 +6,10 @@ independent per-plugin releases (`<plugin>/vX.Y.Z` tags).
 | Plugin | What it does |
 | --- | --- |
 | [limits](limits/) | Floating usage-limit rings for coding plans (Claude, Codex, Cursor, GLM, Kimi) |
+| [cut-thread](cut-thread/) | Cut a thread at any message: everything below goes away, the original stays in the archive |
+| [composer-autocollapse](composer-autocollapse/) | Collapses the thread prompt box to one line when it loses focus |
+| [reveal-in-finder](reveal-in-finder/) | Puts Reveal in Finder at the top of the file and folder link menu |
+| [project-icons](project-icons/) | Shows an emoji for each thread's project on the right of its sidebar row |
 
 ## Development
 
