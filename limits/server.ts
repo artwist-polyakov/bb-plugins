@@ -9,7 +9,7 @@ import { defineRpcContract, type BbPluginApi } from "@bb/plugin-sdk";
 import { z } from "zod";
 
 import { readCodexSnapshot } from "./codex-fallback";
-import { readKimiUsage, readZaiUsage } from "./custom-providers";
+import { readClaudeUsage, readKimiUsage, readZaiUsage } from "./custom-providers";
 
 /** Cache key holding the last snapshot so a reload starts warm. */
 const SNAPSHOT_KEY = "snapshot";
@@ -301,6 +301,36 @@ export default async function plugin(bb: BbPluginApi) {
     };
   }
 
+  /** The CLI's keychain is the primary Claude source; bb's collector (disk
+   * file) is the fallback when the keychain is unavailable. */
+  async function claudeUsage(
+    entry: RawProvider,
+    previous: ProviderUsage | undefined,
+  ): Promise<ProviderUsage> {
+    const bbUsage = await bbProviderUsage(
+      { key: "claudeCode", providerId: "claude-code", label: "Claude Code" },
+      entry,
+      previous,
+    );
+    const direct = await readClaudeUsage();
+    if (direct.status === "ok") {
+      return {
+        ...bbUsage,
+        status: "ok",
+        message: null,
+        offlineSince: null,
+        planLabel: direct.planLabel ?? bbUsage.planLabel,
+        windows: direct.windows.map((window) => ({
+          label: window.label,
+          usedPercent: window.usedPercent,
+          resetsAt: window.resetsAt,
+          cost: null,
+        })),
+      };
+    }
+    return bbUsage;
+  }
+
   async function collect(): Promise<Snapshot> {
     let raw: Record<string, RawProvider>;
     try {
@@ -321,6 +351,10 @@ export default async function plugin(bb: BbPluginApi) {
       const previous = cached?.providers.find(
         (row) => row.key === descriptor.key,
       );
+      if (descriptor.key === "claudeCode") {
+        providers.push(await claudeUsage(entry, previous));
+        continue;
+      }
       providers.push(await bbProviderUsage(descriptor, entry, previous));
     }
 
@@ -358,15 +392,41 @@ export default async function plugin(bb: BbPluginApi) {
         (descriptor) => descriptor.providerId === providerId,
       );
       if (bbDescriptor !== undefined) {
-        try {
-          const raw = await fetchLimits(providerId);
-          updated = await bbProviderUsage(
-            bbDescriptor,
-            raw[bbDescriptor.key] ?? raw[providerId] ?? {},
-            previous,
-          );
-        } catch (error) {
-          bb.log.warn(`refreshProvider ${providerId}: ${String(error)}`);
+        if (bbDescriptor.key === "claudeCode") {
+          // Keychain first — skip the stale disk-file token entirely when the
+          // direct read succeeds.
+          const direct = await readClaudeUsage();
+          if (direct.status === "ok") {
+            updated = {
+              key: bbDescriptor.key,
+              providerId: bbDescriptor.providerId,
+              label: bbDescriptor.label,
+              status: "ok",
+              message: null,
+              accountEmail: previous?.accountEmail ?? null,
+              planLabel: direct.planLabel ?? previous?.planLabel ?? null,
+              windows: direct.windows.map((window) => ({
+                label: window.label,
+                usedPercent: window.usedPercent,
+                resetsAt: window.resetsAt,
+                cost: null,
+              })),
+              creditBalance: null,
+              offlineSince: null,
+            };
+          }
+        }
+        if (updated === null) {
+          try {
+            const raw = await fetchLimits(providerId);
+            updated = await bbProviderUsage(
+              bbDescriptor,
+              raw[bbDescriptor.key] ?? raw[providerId] ?? {},
+              previous,
+            );
+          } catch (error) {
+            bb.log.warn(`refreshProvider ${providerId}: ${String(error)}`);
+          }
         }
       } else {
         const custom = CUSTOM_PROVIDERS.find(

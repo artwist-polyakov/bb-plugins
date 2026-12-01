@@ -7,6 +7,7 @@
 // plans' own usage endpoints, with credentials read off disk exactly where
 // the CLIs keep them. Collection only ever runs inside an explicit refresh
 // cycle — in manual mode nothing is requested at all.
+import { execFile } from "node:child_process";
 import { readFile, readdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -112,6 +113,86 @@ async function readKimiCredentials(): Promise<KimiCredentials | null> {
     }
   }
   return null;
+}
+
+/**
+ * Claude Code (primary): the CLI (2.1+) keeps its OAuth token in the macOS
+ * Keychain; the on-disk credentials file bb's collector reads can go stale
+ * while the CLI keeps working. Read the keychain token and hit the usage
+ * endpoint directly. `utilization` is the used share of each window.
+ */
+export async function readClaudeUsage(): Promise<CustomUsage> {
+  const secret = await new Promise<string | null>((resolve) => {
+    execFile(
+      "security",
+      ["find-generic-password", "-s", "Claude Code-credentials", "-w"],
+      { timeout: 8000 },
+      (error, stdout) => resolve(error === null ? stdout.trim() : null),
+    );
+  });
+  if (secret === null) return notInstalled();
+
+  let token: string | null = null;
+  let planLabel: string | null = null;
+  try {
+    const parsed = JSON.parse(secret) as {
+      claudeAiOauth?: {
+        accessToken?: unknown;
+        subscriptionType?: unknown;
+        expiresAt?: unknown;
+      };
+    };
+    if (typeof parsed.claudeAiOauth?.accessToken === "string") {
+      token = parsed.claudeAiOauth.accessToken;
+    }
+    if (typeof parsed.claudeAiOauth?.subscriptionType === "string") {
+      planLabel = parsed.claudeAiOauth.subscriptionType;
+    }
+    // Don't knock with a token we already know is stale.
+    if (typeof parsed.claudeAiOauth?.expiresAt === "number") {
+      if (Date.now() >= parsed.claudeAiOauth.expiresAt - 60_000) {
+        return { ...notInstalled(), status: "expired" };
+      }
+    }
+  } catch {
+    return failed("keychain entry is not valid JSON");
+  }
+  if (token === null) return notInstalled();
+
+  let result: FetchResult;
+  try {
+    result = await fetchJson("https://api.anthropic.com/api/oauth/usage", {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+      "anthropic-beta": "oauth-2025-04-20",
+    });
+  } catch (error) {
+    return failed(error instanceof Error ? error.message : String(error));
+  }
+  if (result.httpStatus === 401) {
+    return { ...notInstalled(), status: "expired" };
+  }
+  if (result.body === null) return failed(`HTTP ${result.httpStatus}`);
+
+  const body = result.body as {
+    five_hour?: { utilization?: unknown; resets_at?: unknown };
+    seven_day?: { utilization?: unknown; resets_at?: unknown };
+  };
+  const windows: CustomWindow[] = [];
+  for (const [key, label] of [
+    ["five_hour", "5-hour"],
+    ["seven_day", "7-day"],
+  ] as const) {
+    const window = body[key];
+    if (typeof window?.utilization !== "number") continue;
+    windows.push({
+      label,
+      usedPercent: clampPercent(window.utilization),
+      resetsAt: typeof window.resets_at === "string" ? window.resets_at : null,
+    });
+  }
+  if (windows.length === 0) return failed("no limits reported");
+  return { status: "ok", message: null, planLabel, windows };
 }
 
 const KIMI_AUTH_URL = "https://auth.kimi.com/api/oauth/token";
