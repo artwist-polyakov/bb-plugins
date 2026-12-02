@@ -12,6 +12,64 @@ const SETTLE_MS = 120;
 
 // bb renders composer banners beside the box, inside its [data-app-composer] shell.
 const SHELL = "[data-app-composer]";
+const SELECTION_MENU = '[data-radix-popper-content-wrapper]:has(> [role="dialog"][data-side] > div > button > [data-icon="MessageSquarePlus"])';
+
+/** Keep BB's selection actions above the iPhone composer, clear of the system Copy menu. */
+function dockSelectionMenu(shell: HTMLElement, signal: AbortSignal): void {
+  const pane = shell.closest<HTMLElement>("[data-thread-window]");
+  if (!pane) return;
+  let layer: HTMLElement | null = null;
+
+  const position = (): void => {
+    if (!layer) return;
+    const box = shell.querySelector("[data-follow-up-composer]")?.getBoundingClientRect();
+    if (!box) return;
+    // The portal's containing block scrolls with the transcript. The composer is sticky.
+    const origin = layer.getBoundingClientRect();
+    const center = box.left + box.width / 2 - origin.left;
+    layer.style.setProperty("--composer-fold-menu-inset", `${box.top - origin.top}px auto auto ${center}px`);
+    layer.style.setProperty("--composer-fold-menu-width", `${box.width}px`);
+  };
+  const sizes = new ResizeObserver(position);
+  const release = (): void => {
+    sizes.disconnect();
+    layer?.removeAttribute("data-composer-fold-selection-layer");
+    layer?.style.removeProperty("--composer-fold-menu-inset");
+    layer?.style.removeProperty("--composer-fold-menu-width");
+    layer = null;
+  };
+  const findMenu = (): void => {
+    if (layer?.isConnected) return;
+    const menu = pane.querySelector<HTMLElement>(SELECTION_MENU);
+    if (!menu?.parentElement || menu.closest("[data-thread-window]") !== pane) return;
+    release();
+    layer = menu.parentElement;
+    position();
+    layer.setAttribute("data-composer-fold-selection-layer", "");
+    sizes.observe(layer);
+    sizes.observe(shell);
+    sizes.observe(pane);
+  };
+  const changes = new MutationObserver(findMenu);
+  const selectionChanged = (): void => {
+    const selection = document.getSelection();
+    const node = selection?.anchorNode;
+    const source = node instanceof Element ? node : node?.parentElement;
+    if (!selection || selection.isCollapsed || source?.closest("[data-thread-window]") !== pane || shell.contains(source)) {
+      changes.disconnect();
+      release();
+      return;
+    }
+    // BB mounts its popover after selectionchange, including after a touch-and-hold.
+    changes.observe(pane, { childList: true, subtree: true });
+    findMenu();
+  };
+  document.addEventListener("selectionchange", selectionChanged, { signal });
+  pane.addEventListener("scroll", position, { capture: true, passive: true, signal });
+  window.visualViewport?.addEventListener("resize", position, { signal });
+  signal.addEventListener("abort", () => { changes.disconnect(); release(); }, { once: true });
+  selectionChanged();
+}
 
 /**
  * Standard project id → name. One request per app session; a failed one is retried by the next composer.
@@ -32,6 +90,7 @@ function loadProjectNames(sdk: PluginBrowserBbSdk): Promise<ReadonlyMap<string, 
 /** BB can focus and expand the editor as it adds a quote. Check the fold before its handler runs. */
 function watchAddToChat(shell: HTMLElement, composer: PluginComposerApi): () => void {
   const listeners = new AbortController();
+  if (/\biPhone\b/.test(navigator.userAgent)) dockSelectionMenu(shell, listeners.signal);
   let frame: number | undefined;
   let hideTimer: number | undefined;
   let notice: HTMLSpanElement | undefined;
