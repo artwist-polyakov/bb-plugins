@@ -2,7 +2,7 @@ import { toast } from "sonner";
 import { definePluginApp } from "@get-bb/plugin-sdk/app";
 
 const MENU = '[role="menu"][data-radix-menu-content]';
-const MARK = "data-reveal-in-finder";
+const MARK = "data-finder-first";
 // bb's file and folder link menu: an "Open in" submenu plus copy actions.
 const OPEN_IN = "Open in";
 const COPY_PATH = "Copy file path";
@@ -90,5 +90,5 @@ function mount(): () => void {
 }
 
 export default definePluginApp((app) => {
-  app.contentScripts.register({ id: "reveal-in-finder", mount });
+  app.contentScripts.register({ id: "finder-first", mount });
 });

@@ -44,5 +44,5 @@ function mount({ signal }: PluginContentScriptContext): () => void {
 }
 
 export default definePluginApp((app) => {
-  app.contentScripts.register({ id: "auto-collapse", mount });
+  app.contentScripts.register({ id: "composer-fold", mount });
 });

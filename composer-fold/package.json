@@ -1,5 +1,5 @@
 {
-  "name": "bb-plugin-reveal-in-finder",
+  "name": "bb-plugin-composer-fold",
   "version": "0.1.0",
   "type": "module",
   "engines": {
@@ -7,10 +7,10 @@
     "bbPluginSdk": ">=0.6.157"
   },
   "bb": {
-    "name": "Reveal in Finder",
-    "description": "Puts Reveal in Finder at the top of the file and folder link menu.",
+    "name": "Composer Fold",
+    "description": "Collapses the thread prompt box to one line when it loses focus, keeping the footer row, and keeps it two lines tall while you type.",
     "branding": {
-      "icon": "FolderOpen"
+      "icon": "Minimize2"
     },
     "server": "./server.ts",
     "app": "./app.tsx"
