@@ -4,6 +4,22 @@
 }
 
 /*
+ * bb hides the footer row once the thread pane gets narrow (column <= 30rem)
+ * or short (pane <= 26rem). Keep the row: it is the only place a thread says
+ * which project it belongs to. Same container query and selector as the stock
+ * rule, so this one wins only by coming later in the cascade.
+ */
+@container follow-up-composer style(--follow-up-composer-container-compact:true) {
+  [data-follow-up-composer]:not([data-follow-up-composer-footer-visible]) [data-follow-up-composer-footer] {
+    opacity: 1;
+    pointer-events: auto;
+    min-height: 1.5rem;
+    max-height: 1.5rem;
+    margin-top: 0.25rem;
+  }
+}
+
+/*
  * Collapsed: one text line with mic and send on the right. The footer row
  * (project, environment, access mode, context) stays. A voice recording keeps
  * the full layout.
@@ -36,4 +52,35 @@
 [data-composer-autocollapsed]:not(:has([data-promptbox-voice-active])) [data-promptbox-action-row] {
   flex: none;
   padding: 0.25rem 0.5rem 0.25rem 0;
+}
+
+/*
+ * The thread's project wherever bb's own footer does not name it: the footer
+ * is unmounted in a stock-collapsed box (the chevron, an unfocused phone) and
+ * shows only the environment on a phone. app.tsx sets --composer-project on
+ * the box; until it does, both pseudo-elements stay empty.
+ */
+[data-app-composer-role="primary"] [data-follow-up-composer]:not(:has([data-follow-up-composer-footer]))::after {
+  content: var(--composer-project);
+  display: block;
+  overflow: hidden;
+  padding: 0.25rem 0.875rem 0 0.9375rem;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[data-app-composer-role="primary"] [data-follow-up-composer]:has([data-follow-up-composer-footer]):not(:has([data-follow-up-composer-footer] [title^="Project"])) [data-follow-up-composer-footer] > div:first-child::before {
+  content: var(--composer-project);
+  flex: none;
+  max-width: 8rem;
+  padding: 0 0.25rem;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }

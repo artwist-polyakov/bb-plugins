@@ -8,7 +8,7 @@
   },
   "bb": {
     "name": "Composer Fold",
-    "description": "Collapses the thread prompt box to one line when it loses focus, keeping the footer row, and keeps it two lines tall while you type.",
+    "description": "Collapses the thread prompt box to one line when it loses focus, keeps it two lines tall while you type, and keeps the thread's project named under the box, even when it is collapsed.",
     "branding": {
       "icon": "Minimize2"
     },
