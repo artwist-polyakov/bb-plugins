@@ -54,6 +54,53 @@
   padding: 0.25rem 0.5rem 0.25rem 0;
 }
 
+[data-follow-up-composer]:has(> .composer-fold-receipt) [data-promptbox] {
+  outline: 2px solid var(--success);
+  outline-offset: -1px;
+}
+
+.composer-fold-receipt {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: 0.5rem;
+  bottom: calc(100% + 0.25rem);
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--success);
+  border-radius: 1rem;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.125rem;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .composer-fold-receipt {
+    animation: composer-fold-arrive 240ms ease-out;
+  }
+}
+
+@keyframes composer-fold-arrive {
+  from { opacity: 0; transform: translateY(-1rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (pointer: coarse) {
+  /* The floating selection button commits on release. Keep a slight finger drift inside the tap. */
+  [data-bb-portaled-overlay][role="dialog"][data-side] > div > button:has(> [data-icon="MessageSquarePlus"]) {
+    min-height: 48px;
+    padding-inline: 0.875rem;
+    touch-action: none;
+  }
+
+  [role="menuitem"]:has(> [data-icon="MessageSquarePlus"]) {
+    min-height: 48px;
+  }
+}
+
 /*
  * The thread's project wherever bb's own footer does not name it: the footer
  * is unmounted in a stock-collapsed box (the chevron, an unfocused phone) and

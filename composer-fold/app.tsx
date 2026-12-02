@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { definePluginApp, useComposer, useSdk, type PluginBrowserBbSdk, type PluginContentScriptContext } from "@get-bb/plugin-sdk/app";
+import { definePluginApp, useComposer, useSdk, type PluginBrowserBbSdk, type PluginComposerApi, type PluginContentScriptContext } from "@get-bb/plugin-sdk/app";
 import "./styles.css";
 
 const COMPOSER = '[data-app-composer-role="primary"]';
@@ -29,16 +29,61 @@ function loadProjectNames(sdk: PluginBrowserBbSdk): Promise<ReadonlyMap<string, 
   return projectNames;
 }
 
-/**
- * Names the thread's project on its composer shell as a CSS variable, which
- * the box inherits; styles.css draws it wherever bb's own footer does not
- * show the project.
- */
-function ProjectLabel() {
+/** BB can focus and expand the editor as it adds a quote. Check the fold before its handler runs. */
+function watchAddToChat(shell: HTMLElement, composer: PluginComposerApi): () => void {
+  const listeners = new AbortController();
+  let frame: number | undefined;
+  let hideTimer: number | undefined;
+  let notice: HTMLSpanElement | undefined;
+
+  const onAction = (event: Event): void => {
+    if (frame !== undefined || !(event.target instanceof Element)) return;
+    const action = event.target.closest("button, [role='menuitem']");
+    if ((action?.getAttribute("aria-label") ?? action?.textContent?.trim()) !== "Add to chat") return;
+    if (composer.layout !== "compact" && !shell.matches(`[${COLLAPSED}]:not(:has([data-promptbox-voice-active]))`)) return;
+
+    const before = composer.draft;
+    frame = window.requestAnimationFrame(() => {
+      frame = undefined;
+      const after = composer.draft;
+      if (after.text === before.text && after.attachments.length === before.attachments.length) return;
+      const box = shell.querySelector("[data-follow-up-composer]");
+      if (!box) return;
+      window.clearTimeout(hideTimer);
+      notice?.remove();
+      notice = document.createElement("span");
+      notice.className = "composer-fold-receipt";
+      notice.setAttribute("role", "status");
+      notice.textContent = "✓ Добавлено";
+      box.append(notice);
+      hideTimer = window.setTimeout(() => notice?.remove(), 1400);
+    });
+  };
+
+  const options = { capture: true, signal: listeners.signal };
+  document.addEventListener("click", onAction, options);
+  // The selection popover commits a touch on pointerup and can disappear before click.
+  document.addEventListener("pointerup", (event) => {
+    if (event.pointerType !== "mouse") onAction(event);
+  }, options);
+  return () => {
+    listeners.abort();
+    if (frame !== undefined) window.cancelAnimationFrame(frame);
+    window.clearTimeout(hideTimer);
+    notice?.remove();
+  };
+}
+
+function ThreadComposerBanner() {
   const composer = useComposer();
   const sdk = useSdk();
   const marker = useRef<HTMLSpanElement>(null);
   const threadId = composer.scope.kind === "thread" ? composer.scope.threadId : null;
+  useEffect(() => {
+    const shell = marker.current?.closest<HTMLElement>(COMPOSER);
+    if (shell) return watchAddToChat(shell, composer);
+  }, [composer]);
+
   useEffect(() => {
     const shell = marker.current?.closest<HTMLElement>(SHELL);
     if (threadId === null || !shell) return;
@@ -94,6 +139,6 @@ export default definePluginApp((app) => {
   app.composer.customize({
     id: "project-label",
     scopes: ["thread"],
-    banners: [{ id: "project-label", chrome: "bare", component: ProjectLabel }],
+    banners: [{ id: "project-label", chrome: "bare", component: ThreadComposerBanner }],
   });
 });
