@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { definePluginApp, useComposer, useSdk, type PluginBrowserBbSdk, type PluginContentScriptContext } from "@get-bb/plugin-sdk/app";
+import { definePluginApp, useComposer, useSdk, type PluginContentScriptContext } from "@get-bb/plugin-sdk/app";
 import "./styles.css";
 
 const COMPOSER = '[data-app-composer-role="primary"]';
@@ -14,22 +14,6 @@ const SETTLE_MS = 120;
 const SHELL = "[data-app-composer]";
 
 /**
- * Standard project id → name. One request per app session; a failed one is retried by the next composer.
- * The personal workspace is left out: bb gives it no project chip on purpose and names it through the environment.
- */
-let projectNames: Promise<ReadonlyMap<string, string>> | null = null;
-function loadProjectNames(sdk: PluginBrowserBbSdk): Promise<ReadonlyMap<string, string>> {
-  projectNames ??= sdk.projects.list().then(
-    (projects) => new Map(projects.map((project) => [project.id, project.name] as const)),
-    (cause: unknown) => {
-      projectNames = null;
-      throw cause;
-    },
-  );
-  return projectNames;
-}
-
-/**
  * Names the thread's project on its composer shell as a CSS variable, which
  * the box inherits; styles.css draws it wherever bb's own footer does not
  * show the project.
@@ -39,15 +23,18 @@ function ProjectLabel() {
   const sdk = useSdk();
   const marker = useRef<HTMLSpanElement>(null);
   const threadId = composer.scope.kind === "thread" ? composer.scope.threadId : null;
+  // Both lookups run per composer on purpose: a project created or renamed later
+  // in the session is then named correctly without reloading the app. The personal
+  // workspace gets no label: bb gives it no project chip and names it through the environment.
   useEffect(() => {
     const shell = marker.current?.closest<HTMLElement>(SHELL);
     if (threadId === null || !shell) return;
     let cancelled = false;
-    void Promise.all([sdk.threads.get({ threadId }), loadProjectNames(sdk)]).then(([thread, names]) => {
-      if (cancelled) return;
-      const name = names.get(thread.projectId);
-      if (name !== undefined) shell.style.setProperty("--composer-project", JSON.stringify(name));
-    }, console.error);
+    void (async () => {
+      const { projectId } = await sdk.threads.get({ threadId });
+      const project = await sdk.projects.get({ projectId });
+      if (!cancelled && project.kind === "standard") shell.style.setProperty("--composer-project", JSON.stringify(project.name));
+    })().catch(console.error);
     return () => {
       cancelled = true;
     };
