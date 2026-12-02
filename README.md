@@ -10,6 +10,7 @@ independent per-plugin releases (`<plugin>/vX.Y.Z` tags).
 | [composer-autocollapse](composer-autocollapse/) | Collapses the thread prompt box to one line when it loses focus |
 | [reveal-in-finder](reveal-in-finder/) | Puts Reveal in Finder at the top of the file and folder link menu |
 | [project-icons](project-icons/) | Shows an emoji for each thread's project on the right of its sidebar row |
+| [thread-highlights](thread-highlights/) | Subtle status highlights on the native thread list rows: waiting, working, result ready for review |
 
 ## Development
 

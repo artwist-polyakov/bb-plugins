@@ -1,0 +1,131 @@
+/* Translucent paint on BB's empty native anchor; icons and row content stay untouched. */
+[data-sidebar-thread-id][data-sidebar-rename-anchor][data-thread-highlights-tone] {
+  --thread-highlight-color: var(--muted-foreground);
+  background-image:
+    linear-gradient(
+      to top,
+      color-mix(in oklab, var(--thread-highlight-color) 9%, transparent) 0%,
+      color-mix(in oklab, var(--thread-highlight-color) 3%, transparent) 48%,
+      transparent 100%
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--thread-highlight-color) 7%, transparent) 0%,
+      color-mix(in oklab, var(--thread-highlight-color) 4%, transparent) 42%,
+      color-mix(in oklab, var(--thread-highlight-color) 1%, transparent) 78%,
+      transparent 100%
+    ),
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in oklab, var(--thread-highlight-color) 64%, transparent) 18%,
+      color-mix(in oklab, var(--thread-highlight-color) 46%, transparent) 50%,
+      color-mix(in oklab, var(--thread-highlight-color) 64%, transparent) 82%,
+      transparent 100%
+    );
+  background-repeat: no-repeat;
+  background-position:
+    0 0,
+    0 0,
+    0 100%;
+  background-size:
+    100% 100%,
+    100% 100%,
+    100% 1px;
+  mask-image: linear-gradient(90deg, transparent 0%, black 12%, black 88%, transparent 100%);
+  mask-repeat: no-repeat;
+  mask-size: 100% 100%;
+}
+
+[data-sidebar-thread-id][data-sidebar-rename-anchor][data-thread-highlights-tone="waiting"] {
+  --thread-highlight-color: var(--destructive);
+}
+
+[data-sidebar-thread-id][data-sidebar-rename-anchor][data-thread-highlights-tone="review"] {
+  --thread-highlight-color: var(--color-emerald-500);
+}
+
+[data-sidebar-thread-id][data-sidebar-rename-anchor][data-thread-highlights-tone="working"] {
+  --thread-highlight-color: var(--sidebar-foreground);
+  background-image:
+    linear-gradient(
+      110deg,
+      transparent 24%,
+      color-mix(in oklab, var(--thread-highlight-color) 2%, transparent) 39%,
+      color-mix(in oklab, var(--thread-highlight-color) 10%, transparent) 50%,
+      color-mix(in oklab, var(--thread-highlight-color) 3%, transparent) 61%,
+      transparent 76%
+    ),
+    linear-gradient(
+      90deg,
+      transparent 30%,
+      color-mix(in oklab, var(--thread-highlight-color) 10%, transparent) 42%,
+      color-mix(in oklab, var(--thread-highlight-color) 76%, transparent) 50%,
+      color-mix(in oklab, var(--thread-highlight-color) 10%, transparent) 58%,
+      transparent 70%
+    ),
+    linear-gradient(
+      to top,
+      color-mix(in oklab, var(--thread-highlight-color) 5%, transparent) 0%,
+      color-mix(in oklab, var(--thread-highlight-color) 2%, transparent) 48%,
+      transparent 100%
+    ),
+    linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--thread-highlight-color) 5%, transparent) 0%,
+      color-mix(in oklab, var(--thread-highlight-color) 3%, transparent) 42%,
+      transparent 100%
+    ),
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      color-mix(in oklab, var(--thread-highlight-color) 34%, transparent) 18%,
+      color-mix(in oklab, var(--thread-highlight-color) 24%, transparent) 50%,
+      color-mix(in oklab, var(--thread-highlight-color) 34%, transparent) 82%,
+      transparent 100%
+    );
+  background-position:
+    160% 0,
+    160% 100%,
+    0 0,
+    0 0,
+    0 100%;
+  background-size:
+    220% 100%,
+    220% 1px,
+    100% 100%,
+    100% 100%,
+    100% 1px;
+  animation: thread-highlights-shimmer 4.8s ease-in-out infinite;
+}
+
+@keyframes thread-highlights-shimmer {
+  from {
+    background-position:
+      160% 0,
+      160% 100%,
+      0 0,
+      0 0,
+      0 100%;
+  }
+  to {
+    background-position:
+      -160% 0,
+      -160% 100%,
+      0 0,
+      0 0,
+      0 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-sidebar-thread-id][data-sidebar-rename-anchor][data-thread-highlights-tone="working"] {
+    animation: none;
+    background-position:
+      50% 0,
+      50% 100%,
+      0 0,
+      0 0,
+      0 100%;
+  }
+}
