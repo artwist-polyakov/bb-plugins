@@ -1,19 +1,35 @@
 {
   "name": "bb-plugin-cut-thread",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "engines": {
     "bb": ">=0.50",
     "bbPluginSdk": ">=0.6.157"
   },
+  "keywords": [
+    "thread",
+    "fork",
+    "truncate",
+    "archive",
+    "scissors",
+    "rewind",
+    "cleanup"
+  ],
   "bb": {
     "name": "Cut Thread",
-    "description": "Cut a thread at any message: everything below goes away, the original stays in the archive.",
+    "description": "Cut a thread at any message: everything below goes away, the original stays in the archive. A scissors button under each message starts the cut, and an 8-second confirmation guards against a stray click. The cut thread is a fork with the same title, section, parent and pin, and its agent remembers only what remains. Works with agents whose sessions can be rewound: Claude Code, Codex and Pi. Stop the agent before cutting.",
     "branding": {
       "icon": "./assets/scissors.svg"
     },
     "server": "./server.ts",
     "app": "./app.tsx"
+  },
+  "bbMarketplace": {
+    "category": "thread-management",
+    "screenshots": [
+      "./assets/marketplace/actions.jpg",
+      "./assets/marketplace/confirmation.jpg"
+    ]
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
