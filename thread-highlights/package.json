@@ -1,14 +1,24 @@
 {
   "name": "bb-plugin-thread-highlights",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "engines": {
     "bb": ">=0.46",
     "bbPluginSdk": ">=0.6.49"
   },
+  "keywords": [
+    "thread-list",
+    "sidebar",
+    "status",
+    "unread",
+    "waiting",
+    "running",
+    "review",
+    "attention"
+  ],
   "bb": {
     "name": "Thread Highlights",
-    "description": "Subtle status highlights over BB's native thread list, without changing sections or grouping.",
+    "description": "See at a glance which threads need you, are still running, or hold an unreviewed result — right in bb's sidebar. Waiting threads get a red tint, running ones a white shimmer, and threads with an unreviewed result a green tint. Opening the thread in a focused bb window clears the green mark; merely moving the selection away does not count as reviewing. Only threads active within a configurable window are marked: 7 days by default, 1 to 365. Needs bb 0.46 or newer.",
     "branding": {
       "icon": "PanelLeft"
     },
@@ -16,6 +26,17 @@
     "app": "./app.tsx",
     "skills": [
       "skills"
+    ]
+  },
+  "bbMarketplace": {
+    "category": "thread-management",
+    "secondaryCategories": [
+      "notifications",
+      "themes-and-appearance"
+    ],
+    "screenshots": [
+      "./assets/marketplace/sidebar.jpg",
+      "./assets/marketplace/states.jpg"
     ]
   },
   "scripts": {

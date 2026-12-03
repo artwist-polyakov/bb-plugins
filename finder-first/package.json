@@ -1,19 +1,36 @@
 {
-  "name": "bb-plugin-reveal-in-finder",
-  "version": "0.1.0",
+  "name": "bb-plugin-finder-first",
+  "version": "0.1.1",
   "type": "module",
   "engines": {
     "bb": ">=0.50",
     "bbPluginSdk": ">=0.6.157"
   },
+  "keywords": [
+    "finder",
+    "reveal",
+    "file-links",
+    "context-menu",
+    "macos",
+    "open-in"
+  ],
   "bb": {
-    "name": "Reveal in Finder",
-    "description": "Puts Reveal in Finder at the top of the file and folder link menu.",
+    "name": "Finder First",
+    "description": "Reveal any file or folder an agent mentions in Finder with one right-click. The link menu in a thread gets Reveal in Finder as its first item, above bb's own Open in submenu. The item runs bb's built-in action, so bb resolves the path and the machine, for files and folders alike. Works with a mouse or a trackpad; the arrow keys skip it. Needs macOS, with the file on the Mac that runs the bb server.",
     "branding": {
       "icon": "FolderOpen"
     },
     "server": "./server.ts",
     "app": "./app.tsx"
+  },
+  "bbMarketplace": {
+    "category": "file-viewers-and-editors",
+    "secondaryCategories": [
+      "thread-content"
+    ],
+    "screenshots": [
+      "./assets/marketplace/menu.jpg"
+    ]
   },
   "devDependencies": {
     "@get-bb/plugin-sdk": "0.6.157",

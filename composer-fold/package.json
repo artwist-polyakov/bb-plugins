@@ -1,19 +1,38 @@
 {
-  "name": "bb-plugin-composer-autocollapse",
-  "version": "0.1.0",
+  "name": "bb-plugin-composer-fold",
+  "version": "0.1.1",
   "type": "module",
   "engines": {
     "bb": ">=0.50",
     "bbPluginSdk": ">=0.6.157"
   },
+  "keywords": [
+    "composer",
+    "prompt-box",
+    "collapse",
+    "focus",
+    "draft",
+    "footer"
+  ],
   "bb": {
-    "name": "Composer Auto-collapse",
-    "description": "Collapses the thread prompt box to one line when it loses focus, keeping the footer row, and keeps it two lines tall while you type.",
+    "name": "Composer Fold",
+    "description": "Collapses the thread prompt box to one line when it loses focus, keeps it two lines tall while you type, and keeps the thread's project named under the box, even when it is collapsed.",
     "branding": {
       "icon": "Minimize2"
     },
     "server": "./server.ts",
     "app": "./app.tsx"
+  },
+  "bbMarketplace": {
+    "category": "thread-content",
+    "secondaryCategories": [
+      "themes-and-appearance"
+    ],
+    "screenshots": [
+      "./assets/marketplace/typing.jpg",
+      "./assets/marketplace/collapsed.jpg",
+      "./assets/marketplace/project-label.jpg"
+    ]
   },
   "devDependencies": {
     "@get-bb/plugin-sdk": "0.6.157",
