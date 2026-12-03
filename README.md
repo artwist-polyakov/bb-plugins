@@ -1,4 +1,4 @@
-# m4max bb plugins
+# bb plugins
 
 Personal bb plugins, published to the bb Community marketplace. One repo,
 independent per-plugin releases (`<plugin>/vX.Y.Z` tags).
