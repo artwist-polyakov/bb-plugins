@@ -28,7 +28,7 @@ const INHERITED_TURN_ERROR = "another thread's provider session";
 const THREAD_ID = /^thr_[a-z0-9]+$/;
 // bb also lists every message action in the text-selection menu; cutting has no use there.
 const SELECTION_MENU_ITEM =
-  '[role="dialog"][data-bb-portaled-overlay] > div:has(> button [data-plugin-icon-asset^="/api/v1/plugins/cut-thread/"])';
+  '[role="dialog"][data-bb-portaled-overlay] > div:has(> button:not([role="menuitem"]) [data-plugin-icon-asset^="/api/v1/plugins/cut-thread/"])';
 
 /** Ids of agents that can rewind a session, or null while loading. */
 function useRewindableProviders(sdk: PluginBrowserBbSdk): ReadonlySet<string> | null {
