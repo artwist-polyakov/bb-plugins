@@ -1,3 +1,13 @@
 {
-  "plugins": ["limits", "cut-thread", "composer-fold", "finder-first", "project-icons", "thread-highlights"]
+  "$schema": "https://getbb.app/schemas/plugins.schema.json",
+  "schemaVersion": 1,
+  "name": "bb-plugins",
+  "plugins": [
+    { "name": "limits", "source": "./limits" },
+    { "name": "cut-thread", "source": "./cut-thread" },
+    { "name": "composer-fold", "source": "./composer-fold" },
+    { "name": "finder-first", "source": "./finder-first" },
+    { "name": "project-icons", "source": "./project-icons" },
+    { "name": "thread-highlights", "source": "./thread-highlights" }
+  ]
 }
