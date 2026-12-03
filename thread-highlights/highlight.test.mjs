@@ -22,7 +22,6 @@ function makeThread(overrides = {}) {
       backgroundAgents: 0,
       backgroundCommands: 0,
       planMode: 0,
-      goals: 0,
     },
     indicator: "none",
     indicatorLabel: null,
@@ -66,7 +65,6 @@ describe("resolveThreadHighlight", () => {
         backgroundAgents: 1,
         backgroundCommands: 0,
         planMode: 0,
-        goals: 0,
       },
     });
     assert.equal(resolveThreadHighlight(thread, makeOptions()), "working");
