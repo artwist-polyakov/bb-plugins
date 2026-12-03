@@ -1,20 +1,37 @@
 {
   "name": "bb-plugin-project-icons",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "type": "module",
   "engines": {
     "bb": ">=0.50",
     "bbPluginSdk": ">=0.6.157"
   },
+  "keywords": [
+    "emoji",
+    "projects",
+    "sidebar",
+    "thread-list",
+    "icons"
+  ],
   "bb": {
     "name": "Project Icons",
-    "description": "Shows an emoji for each thread's project on the right of its sidebar row, next to the agent icon on the left.",
+    "description": "Shows an emoji for each thread's project on the right of its sidebar row, next to the agent icon on the left. You type the emoji once per project in the plugin's settings; an empty field means no icon. The icons are stored by bb and show on every device. On hover the emoji moves aside, so the archive and more buttons stay reachable.",
     "branding": {
       "icon": "Palette"
     },
     "server": "./server.ts",
     "app": "./app.tsx",
     "skills": []
+  },
+  "bbMarketplace": {
+    "category": "thread-management",
+    "secondaryCategories": [
+      "themes-and-appearance"
+    ],
+    "screenshots": [
+      "./assets/marketplace/sidebar.jpg",
+      "./assets/marketplace/settings.jpg"
+    ]
   },
   "dependencies": {
     "zod": "^4.6.5"
