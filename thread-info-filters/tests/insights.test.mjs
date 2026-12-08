@@ -1,0 +1,194 @@
+import { expect, test } from "bun:test";
+import { matchesFilter, rememberFilter, allThreads } from "../shared/filter.ts";
+import { readThreadStats } from "../shared/stats.ts";
+import { placeFilteredThreads, listParent, listSection } from "../app/model/sidebar-thread.ts";
+import { buildSectionThreadList } from "../app/model/project-thread-groups.ts";
+import { buildPinnedSidebarState } from "../app/model/pinned-sidebar-threads.ts";
+import { StatStore } from "../app/insights/stat-store.ts";
+import {
+  hydratePreferences,
+  resetPreferencesSyncForTest,
+  schedulePreferenceWrite,
+} from "../app/preferences/preferences-sync.ts";
+
+const now = Date.UTC(2026, 11, 8);
+const day = 86_400_000;
+
+test("saving the filter starts immediately and preserves the last selection during an in-flight write", async () => {
+  const sent = [];
+  const firstWrite = Promise.withResolvers();
+  const secondWrite = Promise.withResolvers();
+  try {
+    await hydratePreferences({
+      async call(method, input) {
+        if (method === "listPreferences") return { preferences: {} };
+        sent.push(input.value);
+        if (sent.length === 1) return firstWrite.promise;
+        secondWrite.resolve();
+      },
+    });
+    const first = { active: { days: 30, projectIds: ["atlas"] }, recent: [] };
+    const final = { ...first, recent: [first.active] };
+    schedulePreferenceWrite("globalFilter", first);
+    schedulePreferenceWrite("globalFilter", final);
+    expect(sent).toEqual([first]);
+    firstWrite.resolve();
+    await secondWrite.promise;
+    expect(sent).toEqual([first, final]);
+  } finally {
+    resetPreferencesSyncForTest();
+  }
+});
+
+test("date boundaries use the last message and intersect with the selected projects", () => {
+  for (const days of [10, 30, 90]) {
+    const filter = { days, projectIds: ["a", "b"] };
+    const cutoff = now - days * day;
+    expect(matchesFilter(filter, "b", cutoff, now)).toBe(true);
+    expect(matchesFilter(filter, "a", cutoff - 1, now)).toBe(false);
+    expect(matchesFilter(filter, "a", null, now)).toBe(false);
+    expect(matchesFilter(filter, "c", now, now)).toBe(false);
+  }
+  expect(matchesFilter(allThreads, "a", null, now)).toBe(true);
+});
+
+test("recents keep five distinct used combinations in order, including after clear and reselect", () => {
+  let history = [];
+  for (let i = 0; i < 7; i++)
+    history = rememberFilter(history, { days: 30, projectIds: ["b", String(i)] });
+  history = rememberFilter(history, { days: 30, projectIds: ["4", "b"] });
+  expect(history.map((f) => f.projectIds)).toEqual(
+    ["4", "6", "5", "3", "2"].map((id) => [id, "b"]),
+  );
+  expect(rememberFilter(history, allThreads)).toEqual(history);
+});
+
+function thread(id, fields = {}) {
+  return {
+    id,
+    projectId: "a",
+    sectionId: null,
+    parentThreadId: null,
+    pinnedAt: null,
+    pinSortKey: null,
+    environment: { id: null },
+    isHidden: false,
+    createdAt: now,
+    latestAttentionAt: now,
+    ...fields,
+  };
+}
+
+test("filtering promotes matching descendants and retains their actual section and inherited pin", () => {
+  const root = thread("root", { sectionId: "s" });
+  const middle = thread("middle", { parentThreadId: "root" });
+  const child = thread("child", { parentThreadId: "middle" });
+  const pinned = thread("pinned", { pinnedAt: now });
+  const pinnedChild = thread("pinned-child", { parentThreadId: "pinned" });
+  const source = [root, middle, child, pinned, pinnedChild];
+  const placed = placeFilteredThreads(source, [child, pinnedChild]);
+  expect(listParent(placed[0])).toBeNull();
+  expect(listSection(placed[0])).toBe("s");
+  expect(placed[0].sectionId).toBeNull();
+  const pin = buildPinnedSidebarState({ sourceThreads: source, threads: placed });
+  expect(pin.rootNodes.map((node) => node.thread.id)).toEqual(["pinned-child"]);
+  const sectionItems = buildSectionThreadList(
+    placed.filter((t) => !pin.effectivePinnedThreadIds.has(t.id)),
+    undefined,
+    [{ id: "s", name: "Section" }],
+  );
+  expect(sectionItems[0].group.hiddenThreads.map((t) => t.id)).toEqual(["child"]);
+  const withRoot = placeFilteredThreads(source, [root, child]);
+  expect(listParent(withRoot[1])).toBe("root");
+  expect(withRoot[1].parentThreadId).toBe("middle");
+});
+
+const outline = (seq, role, preview, attachmentSummary = null) => ({
+  id: String(seq),
+  messageSeq: seq,
+  role,
+  preview,
+  attachmentSummary,
+});
+
+test("stats count bb conversation rows, resolve exact event times and handle attachments and empty threads", async () => {
+  const calls = [];
+  const items = [
+    outline(3, "user", "", { imageCount: 1, fileCount: 0 }),
+    outline(15, "assistant", "A"),
+    outline(20, "assistant", "B"),
+  ];
+  const sdk = {
+    conversationOutline: async () => ({ items, maxSeq: 83 }),
+    events: {
+      list: async ({ afterSeq, limit, order }) => {
+        expect([limit, order]).toEqual(["1", "asc"]);
+        const seq = Number(afterSeq) + 1;
+        calls.push(seq);
+        return [{ seq, createdAt: seq * 100 }];
+      },
+    },
+  };
+  const stats = await readThreadStats(sdk, "one");
+  expect([stats.user, stats.assistant, calls]).toEqual([1, 2, [3, 20]]);
+  expect([
+    stats.first.at,
+    stats.last.at,
+    stats.first.attachmentSummary.imageCount,
+    stats.last.text,
+  ]).toEqual([300, 2000, 1, "B"]);
+  items.splice(1);
+  calls.length = 0;
+  const single = await readThreadStats(sdk, "one");
+  expect(single.first).toEqual(single.last);
+  expect(calls).toEqual([3]);
+  items.splice(0);
+  expect(await readThreadStats(sdk, "one")).toEqual({
+    user: 0,
+    assistant: 0,
+    first: null,
+    last: null,
+  });
+  items.push(outline(29, "assistant", "removed"));
+  await expect(
+    readThreadStats({ ...sdk, events: { list: async () => [] } }, "one"),
+  ).rejects.toThrow("changed");
+});
+
+test("a stale in-flight batch cannot replace a thread's new revision; failed reads can be retried", async () => {
+  const calls = [];
+  let finish;
+  const stats = { user: 0, assistant: 0, first: null, last: null };
+  const store = new StatStore(async (batch) => {
+    calls.push(batch);
+    if (calls.length === 1)
+      return new Promise((resolve) => {
+        finish = resolve;
+      });
+    if (calls.length === 2) throw Error("offline");
+    return batch.map(({ id }) => ({ id, ok: true, stats }));
+  });
+  const changed = () =>
+    new Promise((resolve) => {
+      const unsubscribe = store.subscribe(() => {
+        unsubscribe();
+        resolve();
+      });
+    });
+  store.request("a", "1");
+  store.request("a", "1");
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  store.request("a", "2");
+  const stale = changed();
+  finish([{ id: "a", ok: true, stats }]);
+  await stale;
+  expect(store.get("a")).toBeUndefined();
+  await changed();
+  expect(store.get("a").error).toBe("offline");
+  const retry = changed();
+  store.request("a", "2", true);
+  await retry;
+  expect(store.get("a").stats).toEqual(stats);
+  expect(calls.map((batch) => batch.map((t) => t.revision))).toEqual([["1"], ["2"], ["2"]]);
+  store.clearPending();
+});

@@ -1,0 +1,302 @@
+.tif-button-host {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+}
+.tif-summary-host {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+.tif-summary-host:empty {
+  display: none;
+}
+.tif-filter-button,
+.tif-chip button,
+.tif-footer button,
+.tif-recents button,
+.tif-periods button {
+  border: 0;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+}
+.tif-filter-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--muted-foreground);
+  white-space: nowrap;
+  -webkit-app-region: no-drag;
+}
+.tif-filter-button svg {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+.tif-filter-button:hover,
+.tif-chip button:hover,
+.tif-recents button:hover,
+.tif-projects label:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.tif-filter-button[data-filtered="true"] {
+  color: var(--foreground);
+  background: var(--muted);
+}
+.tif-chip {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  max-width: calc(100% - 1.1rem);
+  margin: 0 0.55rem 0.35rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  font-size: 0.74rem;
+  color: var(--foreground);
+  background: var(--muted);
+  -webkit-app-region: no-drag;
+}
+.tif-chip button:first-child {
+  flex: 1 1 auto;
+  text-align: left;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0.18rem 0 0.18rem 0.45rem;
+}
+.tif-chip .tif-clear {
+  flex: none;
+  padding: 0 0.45rem;
+  font-size: 1rem;
+}
+.tif-age {
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  white-space: nowrap;
+  line-height: 1.1;
+  color: var(--muted-foreground);
+  margin-inline: 0.2rem;
+}
+.tif-touch-actions {
+  display: none;
+}
+@media (hover: none), (pointer: coarse) {
+  .tif-touch-actions {
+    display: inline-flex;
+    order: 1;
+    pointer-events: auto;
+    z-index: 2;
+  }
+  .tif-touch-actions button {
+    min-height: 2rem;
+    min-width: 2rem;
+  }
+  .tif-clear {
+    min-width: 2rem;
+    min-height: 1.9rem;
+  }
+}
+.tif-filter-popover {
+  width: min(20rem, calc(100vw - 1rem));
+  padding: 0;
+}
+.tif-picker {
+  display: grid;
+  gap: 0.85rem;
+  padding: 0.85rem;
+  max-height: min(35rem, 78dvh);
+  overflow-y: auto;
+  text-align: start;
+  color: var(--foreground);
+}
+.tif-picker fieldset {
+  min-width: 0;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.tif-picker legend {
+  font-size: 0.76rem;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+  color: var(--muted-foreground);
+}
+.tif-periods {
+  display: flex;
+  gap: 0.2rem;
+  background: var(--muted);
+  padding: 0.15rem;
+  border-radius: 0.5rem;
+}
+.tif-periods button {
+  flex: 1;
+  padding: 0.32rem 0.1rem;
+  border-radius: 0.35rem;
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+.tif-periods button[aria-pressed="true"],
+.tif-done {
+  background: var(--background);
+  color: var(--foreground);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.tif-search {
+  width: 100%;
+  padding: 0.3rem 0.5rem;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 0.35rem;
+  font-size: 0.8rem;
+  margin-bottom: 0.3rem;
+}
+.tif-projects,
+.tif-recents {
+  display: grid;
+  gap: 1px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: 12rem;
+}
+.tif-projects label,
+.tif-recents button {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0.4rem;
+  font-size: 0.82rem;
+  line-height: 1.25;
+  border-radius: 0.3rem;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.tif-projects input {
+  accent-color: var(--primary);
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+  appearance: auto;
+}
+.tif-recents button {
+  text-align: start;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tif-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--border);
+  padding-top: 0.65rem;
+}
+.tif-link,
+.tif-footer button {
+  font-size: 0.8rem;
+}
+.tif-link {
+  color: var(--muted-foreground);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.tif-footer .tif-done {
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.35rem;
+  font-weight: 600;
+}
+.tif-picker button:disabled,
+.tif-filter-button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.tif-hover,
+.tif-dialog {
+  width: min(23rem, calc(100vw - 1.5rem));
+  overflow-wrap: anywhere;
+}
+.tif-hover {
+  pointer-events: auto;
+}
+.tif-hover h3 {
+  font-size: 0.92rem;
+  line-height: 1.3;
+  font-weight: 600;
+  margin: 0 0 0.6rem;
+}
+.tif-info {
+  display: grid;
+  gap: 0.65rem;
+  text-align: start;
+  font-size: 0.82rem;
+  color: var(--foreground);
+}
+.tif-count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem;
+  margin: 0;
+}
+.tif-count span,
+.tif-meta,
+.tif-list-status {
+  color: var(--muted-foreground);
+  font-size: 0.74rem;
+}
+.tif-message {
+  display: grid;
+  gap: 0.18rem;
+  border-top: 1px solid var(--border);
+  padding-top: 0.5rem;
+}
+.tif-message p {
+  margin: 0.1rem 0 0;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+.tif-list-status {
+  padding: 0.4rem 0.75rem;
+}
+.tif-chip button:first-child {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+}
+.tif-chip button:first-child > span {
+  flex: none;
+}
+.tif-chip button:first-child > .tif-chip-project {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tif-hover,
+.tif-dialog {
+  max-height: min(38rem, 82dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.tif-message-title {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  cursor: pointer;
+}
+.tif-message-title svg {
+  width: 0.7rem;
+  height: 0.7rem;
+  color: var(--muted-foreground);
+}
+.tif-message-title[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
