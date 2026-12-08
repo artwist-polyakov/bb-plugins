@@ -8,6 +8,7 @@
     { "name": "composer-fold", "source": "./composer-fold" },
     { "name": "finder-first", "source": "./finder-first" },
     { "name": "project-icons", "source": "./project-icons" },
-    { "name": "thread-highlights", "source": "./thread-highlights" }
+    { "name": "thread-highlights", "source": "./thread-highlights" },
+    { "name": "thread-info-filters", "source": "./thread-info-filters" }
   ]
 }
