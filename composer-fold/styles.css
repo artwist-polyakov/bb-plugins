@@ -101,7 +101,7 @@
   max-width: var(--composer-fold-menu-width);
 }
 
-[data-composer-fold-selection-layer] > [data-radix-popper-content-wrapper] > [role="dialog"] {
+[data-composer-fold-selection-layer] > [data-radix-popper-content-wrapper] > * {
   max-width: 100%;
   flex-wrap: wrap;
 }

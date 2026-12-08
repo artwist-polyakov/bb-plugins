@@ -11,7 +11,7 @@ bb's prompt box takes four lines of every thread, whether or not you are typing.
 
 The plugin folds the box with its own attribute and styles, so bb's own "Collapse prompt box" button stays next to it. Nothing folds while a model picker or another box menu is open, while you record voice, or when bb merely moves to the background. The microphone, the send button and the footer's dropdowns work without unfolding.
 
-On a phone the box is folded by bb itself. On an iPhone the Add to chat panel docks above the prompt box, and the touch targets of Add to chat and of the message menu are at least 48 px tall.
+On phones, bb folds the box. On iPhone, selecting part of a message shows Add to chat above the prompt box. The system Copy menu stays beside the selected text.
 
 ## Requirements
 

@@ -20,4 +20,4 @@ Only in threads of agents that can rewind a session: Claude Code, Codex and Pi. 
 - Stop the agent before cutting; a running agent cannot be cut.
 - The old thread's child threads and side chats are archived together with it.
 
-bb 0.50 or newer.
+bb 0.51 or newer.

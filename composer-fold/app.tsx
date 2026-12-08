@@ -7,18 +7,23 @@ const COMPOSER = '[data-app-composer-role="primary"]';
 const INPUT_REGION = "[data-promptbox-input-region]";
 const COLLAPSED = "data-composer-autocollapsed";
 // Pickers and menus opened from the composer live outside it; collapsing would close them.
-const POPUP = '[role="menu"], [role="listbox"], [role="dialog"], [data-radix-popper-content-wrapper]';
+const POPOVER = "[data-radix-popper-content-wrapper]";
+const POPUP = `[role="menu"], [role="listbox"], [role="dialog"], ${POPOVER}`;
 const SETTLE_MS = 120;
 
 // bb renders composer banners beside the box, inside its [data-app-composer] shell.
 const SHELL = "[data-app-composer]";
-const SELECTION_MENU = '[data-radix-popper-content-wrapper]:has(> [role="dialog"][data-side] > div > button > [data-icon="MessageSquarePlus"])';
+
+function isAddToChat(action: Element): boolean {
+  return (action.getAttribute("aria-label") ?? action.textContent)?.trim() === "Add to chat";
+}
 
 /** Keep BB's selection actions above the iPhone composer, clear of the system Copy menu. */
 function dockSelectionMenu(shell: HTMLElement, signal: AbortSignal): void {
   const pane = shell.closest<HTMLElement>("[data-thread-window]");
   if (!pane) return;
   let layer: HTMLElement | null = null;
+  let transcript: HTMLElement | null = null;
 
   const position = (): void => {
     if (!layer) return;
@@ -39,11 +44,14 @@ function dockSelectionMenu(shell: HTMLElement, signal: AbortSignal): void {
     layer = null;
   };
   const findMenu = (): void => {
-    if (layer?.isConnected) return;
-    const menu = pane.querySelector<HTMLElement>(SELECTION_MENU);
-    if (!menu?.parentElement || menu.closest("[data-thread-window]") !== pane) return;
+    if (!transcript || layer?.isConnected) return;
+    // The selection popover has a button in both BB 0.50 and 0.51. The message menu has menuitems.
+    const buttons = transcript.querySelectorAll(`${POPOVER} button:not([role="menuitem"])`);
+    const action = Array.from(buttons).find(isAddToChat);
+    const parent = action?.closest(POPOVER)?.parentElement;
+    if (!parent) return;
     release();
-    layer = menu.parentElement;
+    layer = parent;
     position();
     layer.setAttribute("data-composer-fold-selection-layer", "");
     sizes.observe(layer);
@@ -55,13 +63,21 @@ function dockSelectionMenu(shell: HTMLElement, signal: AbortSignal): void {
     const selection = document.getSelection();
     const node = selection?.anchorNode;
     const source = node instanceof Element ? node : node?.parentElement;
-    if (!selection || selection.isCollapsed || source?.closest("[data-thread-window]") !== pane || shell.contains(source)) {
+    const row = source?.closest("[data-timeline-row-id]");
+    const viewport = row?.closest<HTMLElement>("[data-page-scroll-viewport]") ?? null;
+    if (!selection || selection.isCollapsed || viewport?.closest("[data-thread-window]") !== pane) {
       changes.disconnect();
       release();
+      transcript = null;
       return;
     }
     // BB mounts its popover after selectionchange, including after a touch-and-hold.
-    changes.observe(pane, { childList: true, subtree: true });
+    if (transcript !== viewport) {
+      changes.disconnect();
+      release();
+      transcript = viewport;
+      changes.observe(viewport, { childList: true, subtree: true });
+    }
     findMenu();
   };
   document.addEventListener("selectionchange", selectionChanged, { signal });
@@ -82,7 +98,7 @@ function watchAddToChat(shell: HTMLElement, composer: PluginComposerApi): () => 
   const onAction = (event: Event): void => {
     if (frame !== undefined || !(event.target instanceof Element)) return;
     const action = event.target.closest("button, [role='menuitem']");
-    if ((action?.getAttribute("aria-label") ?? action?.textContent?.trim()) !== "Add to chat") return;
+    if (!action || !isAddToChat(action)) return;
     if (composer.layout !== "compact" && !shell.matches(`[${COLLAPSED}]:not(:has([data-promptbox-voice-active]))`)) return;
 
     const before = composer.draft;
