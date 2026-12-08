@@ -422,8 +422,10 @@ export function createSidebarProjectIdResolver(
     const visitedThreadIds = new Set<string>([thread.id]);
     let current = thread;
     let resolved: string | undefined;
-    while (current.parentThreadId !== null) {
-      const parent = threadById.get(current.parentThreadId);
+    while (true) {
+      const parentId = listParent(current);
+      if (parentId === null) break;
+      const parent = threadById.get(parentId);
       if (parent === undefined || visitedThreadIds.has(parent.id)) {
         break;
       }

@@ -1,4 +1,4 @@
-import type { SidebarThread } from "./sidebar-thread.js";
+import { listParent, type SidebarThread } from "./sidebar-thread.js";
 import type { ThreadComparator } from "./project-thread-groups.js";
 
 export interface HeldReadStatus {
@@ -10,7 +10,7 @@ export type ThreadUnreadPredicate = (thread: SidebarThread) => boolean;
 
 function isUnreadDoneThread(thread: SidebarThread): boolean {
   return (
-    thread.parentThreadId === null &&
+    listParent(thread) === null &&
     thread.isUnread &&
     (thread.status === "idle" || thread.status === "error")
   );
@@ -81,11 +81,9 @@ export function collapseParentThreads(
   const expanded = new Set(expandedThreadIds);
   const collapsed = new Set<string>();
   for (const thread of threads) {
-    if (
-      thread.parentThreadId !== null &&
-      !expanded.has(thread.parentThreadId)
-    ) {
-      collapsed.add(thread.parentThreadId);
+    const parent = listParent(thread);
+    if (parent !== null && !expanded.has(parent)) {
+      collapsed.add(parent);
     }
   }
   return collapsed;

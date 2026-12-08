@@ -209,6 +209,7 @@ export function useSidebarProjectName(
 export const SidebarDataContext = createContext<(SidebarData & {
   archived: PluginSidebarThreadsState["experimental_archived"];
   sourceThreads: readonly PluginSidebarThread[];
+  revealReady: boolean;
 }) | null>(null);
 
 export function useSidebarData() {

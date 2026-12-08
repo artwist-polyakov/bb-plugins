@@ -2,8 +2,16 @@ import { expect, test } from "bun:test";
 import { matchesFilter, rememberFilter, allThreads } from "../shared/filter.ts";
 import { readThreadStats } from "../shared/stats.ts";
 import { placeFilteredThreads, listParent, listSection } from "../app/model/sidebar-thread.ts";
-import { buildSectionThreadList } from "../app/model/project-thread-groups.ts";
+import {
+  buildSectionThreadList,
+  resolveSidebarProjectId,
+} from "../app/model/project-thread-groups.ts";
 import { buildPinnedSidebarState } from "../app/model/pinned-sidebar-threads.ts";
+import {
+  collapseParentThreads,
+  createThreadUnreadPredicate,
+} from "../app/model/read-status-grouping.ts";
+import { resolveThreadRevealExpansion } from "../app/list/useSidebarThreadReveal.ts";
 import {
   collectSectionThreadDndLookup,
   resolveSectionThreadDropDecision,
@@ -107,6 +115,47 @@ test("filtering promotes matching descendants and retains their actual section a
   const withRoot = placeFilteredThreads(source, [root, child]);
   expect(listParent(withRoot[1])).toBe("root");
   expect(withRoot[1].parentThreadId).toBe("middle");
+});
+
+test("navigating to a filtered grandchild opens its visible ancestors and their section", () => {
+  const root = thread("root", {
+    projectId: "atlas",
+    sectionId: "maps",
+    environment: { id: "map-env" },
+  });
+  const middle = thread("middle", { parentThreadId: root.id });
+  const leaf = thread("leaf", { parentThreadId: middle.id, environment: { id: "leaf-env" } });
+  const source = [root, middle, leaf];
+  const visible = placeFilteredThreads(source, [root, leaf]);
+  const threadById = new Map(visible.map((t) => [t.id, t]));
+  const { threadIdsToExpand, environmentIdsToExpand, expansion } = resolveThreadRevealExpansion({
+    thread: visible[1],
+    threadById,
+    effectivePinnedThreadIds: new Set(),
+    organizationMode: "chronological",
+    personalProjectId: null,
+  });
+  expect([...threadIdsToExpand]).toEqual([root.id]);
+  expect([...environmentIdsToExpand].sort()).toEqual(["leaf-env", "map-env"]);
+  expect(expansion).toEqual({ sectionKey: "chronological::maps" });
+  expect(resolveSidebarProjectId(visible[1], threadById)).toBe("atlas");
+  expect([...collapseParentThreads(visible, [])]).toEqual([root.id]);
+  expect([...collapseParentThreads(visible, [root.id])]).toEqual([]);
+});
+
+test("a promoted unread root reveals its inherited section", () => {
+  const parent = thread("old", { sectionId: "maps" });
+  const child = thread("recent", { parentThreadId: parent.id, status: "idle", isUnread: true });
+  const [visible] = placeFilteredThreads([parent, child], [child]);
+  expect(createThreadUnreadPredicate(null)(visible)).toBe(true);
+  const { expansion } = resolveThreadRevealExpansion({
+    thread: visible,
+    threadById: new Map([[visible.id, visible]]),
+    effectivePinnedThreadIds: new Set(),
+    organizationMode: "chronological",
+    personalProjectId: null,
+  });
+  expect(expansion).toEqual({ sectionKey: "chronological::maps" });
 });
 
 test("a filtered child detaches when dropped into Threads, a section, or Pinned", () => {

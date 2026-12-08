@@ -110,13 +110,15 @@ export function SidebarInsights({
       empty: matches.length === 0,
     };
   }, [base, candidates, source, filter, filtering, byDate, now, store, statsRevision]);
+  const revealReady = source.status === "ready" && !projection.loading && !archivePending;
   const model = useMemo(
     () => ({
       ...projection.data,
       archived: source.experimental_archived,
       sourceThreads: source.threads,
+      revealReady,
     }),
-    [projection.data, source.experimental_archived, source.threads],
+    [projection.data, source.experimental_archived, source.threads, revealReady],
   );
   const selected = infoThread && (source.threads.find((t) => t.id === infoThread.id) ?? infoThread);
   return (

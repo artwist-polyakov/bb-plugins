@@ -40,7 +40,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { createPortal } from "react-dom";
-import type { SidebarThread } from "../model/sidebar-thread.js";
+import { listParent, type SidebarThread } from "../model/sidebar-thread.js";
 import { toast } from "sonner";
 import {
   experimental_ThreadStatusGlyph as ThreadStatusGlyph,
@@ -2303,10 +2303,8 @@ function getThreadIdsWithChildren(
   const threadIdsWithChildren = new Set<string>();
 
   for (const thread of threads) {
-    if (thread.parentThreadId === null) continue;
-    if (!threadIds.has(thread.parentThreadId)) continue;
-
-    threadIdsWithChildren.add(thread.parentThreadId);
+    const parent = listParent(thread);
+    if (parent !== null && threadIds.has(parent)) threadIdsWithChildren.add(parent);
   }
 
   return threadIdsWithChildren;
