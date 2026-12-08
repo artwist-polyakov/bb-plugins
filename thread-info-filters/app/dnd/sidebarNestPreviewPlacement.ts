@@ -84,12 +84,12 @@ export function resolveSidebarNestPreviewBeforeKey({
   sections,
   threads,
 }: ResolveNestPreviewBeforeKeyArgs): string | null {
+  const nestedThread = { ...activeThread, parentThreadId, listParentId: parentThreadId };
   const pinnedItems = nodesToItems(pinnedRootNodes);
   if (findThreadNode(pinnedItems, parentThreadId)) {
     const projected = buildPinnedSidebarState({
       threads: withPatchedThread(getProjectThreadItemDescendants(pinnedItems), {
-        ...activeThread,
-        parentThreadId,
+        ...nestedThread,
         pinnedAt: null,
       }),
     });
@@ -102,7 +102,7 @@ export function resolveSidebarNestPreviewBeforeKey({
       : null;
   }
   const projected = buildSectionThreadList(
-    withPatchedThread(threads, { ...activeThread, parentThreadId }),
+    withPatchedThread(threads, nestedThread),
     compareThreads,
     sections,
     groupThreadsByEnvironment,

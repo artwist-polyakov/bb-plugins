@@ -594,11 +594,7 @@ function resolveNestDecision(
       reason: "own-subtree",
     };
   }
-  if (
-    threads.every(
-      (thread) => lookup.nestParentIdByItemId.get(thread.id) === parentThreadId,
-    )
-  ) {
+  if (threads.every((thread) => thread.parentThreadId === parentThreadId)) {
     return {
       kind: "rejected",
       activeId,
@@ -755,22 +751,24 @@ export function resolveSectionThreadDropDecision(
 
   const threadIds = threads.map((thread) => thread.id);
   if (toParentKey === PINNED_THREAD_PARENT_KEY) {
-    const detachThreadIds = threadIds.filter((threadId) =>
-      lookup.nestParentIdByItemId.has(threadId),
-    );
+    // An explicitly pinned root can keep a parent outside Pinned.
+    const updates = threads
+      .filter(
+        (thread) =>
+          thread.parentThreadId !== null &&
+          (thread.pinnedAt === null || lookup.nestParentIdByItemId.has(thread.id)),
+      )
+      .map((thread) => ({ threadId: thread.id, parentThreadId: null }));
     const pinThreadIds = threads
       .filter((thread) => thread.pinnedAt === null)
       .map((thread) => thread.id);
-    if (detachThreadIds.length > 0 || pinThreadIds.length > 0) {
+    if (updates.length > 0 || pinThreadIds.length > 0) {
       return {
         kind: "pin",
         activeId,
         threadIds,
         unpinThreadIds: [],
-        updates: detachThreadIds.map((threadId) => ({
-          threadId,
-          parentThreadId: null,
-        })),
+        updates,
         pinThreadIds,
       };
     }
@@ -792,7 +790,7 @@ export function resolveSectionThreadDropDecision(
     : (lookup.sectionIdByParentKey.get(toParentKey) ?? null);
   const unpinThreadIds = getPinnedThreadIds(threads);
   const updates = threads.flatMap((thread): SectionThreadUpdate[] => {
-    const detach = lookup.nestParentIdByItemId.has(thread.id);
+    const detach = thread.parentThreadId !== null;
     if (sectionId !== undefined && (detach || thread.sectionId !== sectionId)) {
       return [
         detach
@@ -968,21 +966,27 @@ function hasDropDecisionLanded(
 ): boolean {
   switch (decision.kind) {
     case "move":
-    case "pin": {
-      const toParentKey =
-        decision.kind === "pin"
-          ? PINNED_THREAD_PARENT_KEY
-          : decision.toParentKey;
       return decision.threadIds.every(
         (threadId) =>
-          lookup.parentKeyByItemId.get(threadId) === toParentKey &&
-          !lookup.nestParentIdByItemId.has(threadId),
+          lookup.parentKeyByItemId.get(threadId) === decision.toParentKey &&
+          lookup.threadByItemId.get(threadId)?.parentThreadId === null,
       );
-    }
+    case "pin":
+      return (
+        decision.threadIds.every(
+          (id) =>
+            lookup.parentKeyByItemId.get(id) === PINNED_THREAD_PARENT_KEY &&
+            lookup.threadByItemId.get(id)?.pinnedAt != null,
+        ) &&
+        decision.updates.every(
+          ({ threadId }) => lookup.threadByItemId.get(threadId)?.parentThreadId === null,
+        )
+      );
     case "nest":
       return decision.threadIds.every(
         (threadId) =>
-          lookup.nestParentIdByItemId.get(threadId) === decision.parentThreadId,
+          lookup.threadByItemId.get(threadId)?.parentThreadId ===
+          decision.parentThreadId,
       );
     case "reorder-pinned":
     case "rejected":

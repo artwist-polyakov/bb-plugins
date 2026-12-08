@@ -4,6 +4,12 @@ import { readThreadStats } from "../shared/stats.ts";
 import { placeFilteredThreads, listParent, listSection } from "../app/model/sidebar-thread.ts";
 import { buildSectionThreadList } from "../app/model/project-thread-groups.ts";
 import { buildPinnedSidebarState } from "../app/model/pinned-sidebar-threads.ts";
+import {
+  collectSectionThreadDndLookup,
+  resolveSectionThreadDropDecision,
+} from "../app/dnd/useSectionThreadDnd.ts";
+import { getSidebarThreadRowDroppableId } from "../app/rows/sidebarThreadRowDroppable.ts";
+import { resolveSidebarNestPreviewBeforeKey } from "../app/dnd/sidebarNestPreviewPlacement.ts";
 import { StatStore } from "../app/insights/stat-store.ts";
 import {
   hydratePreferences,
@@ -101,6 +107,79 @@ test("filtering promotes matching descendants and retains their actual section a
   const withRoot = placeFilteredThreads(source, [root, child]);
   expect(listParent(withRoot[1])).toBe("root");
   expect(withRoot[1].parentThreadId).toBe("middle");
+});
+
+test("a filtered child detaches when dropped into Threads, a section, or Pinned", () => {
+  const parent = thread("parent", { sectionId: "original" });
+  const child = thread("child", { parentThreadId: parent.id });
+  const sections = [
+    { id: "original", name: "Original" },
+    { id: "target", name: "Target" },
+  ];
+  const [promoted] = placeFilteredThreads([parent, child], [child]);
+  const tree = buildSectionThreadList([promoted], undefined, sections);
+  const lookup = collectSectionThreadDndLookup(tree, "chronological");
+  expect(listParent(promoted)).toBeNull();
+  for (const [destination, sectionId] of [
+    ["threads", null],
+    ["section:target", "target"],
+  ]) {
+    const decision = resolveSectionThreadDropDecision(lookup, child.id, destination);
+    expect(decision).toMatchObject({
+      kind: "move",
+      updates: [{ threadId: child.id, parentThreadId: null, sectionId }],
+    });
+  }
+  expect(resolveSectionThreadDropDecision(lookup, child.id, "pinned")).toMatchObject({
+    kind: "pin",
+    pinThreadIds: [child.id],
+    updates: [{ threadId: child.id, parentThreadId: null }],
+  });
+});
+
+test("a visible grandparent can become the direct parent and the preview uses that destination", () => {
+  const root = thread("root");
+  const middle = thread("middle", { parentThreadId: root.id });
+  const child = thread("child", { parentThreadId: middle.id });
+  const target = thread("target");
+  const sibling = thread("sibling", { parentThreadId: target.id, latestAttentionAt: now - 1 });
+  const placed = placeFilteredThreads(
+    [root, middle, child, target, sibling],
+    [root, child, target, sibling],
+  );
+  const lookup = collectSectionThreadDndLookup(
+    buildSectionThreadList(placed, undefined, []),
+    "chronological",
+  );
+  expect(
+    resolveSectionThreadDropDecision(lookup, child.id, getSidebarThreadRowDroppableId(root.id)),
+  ).toMatchObject({
+    kind: "nest",
+    updates: [{ threadId: child.id, parentThreadId: root.id }],
+  });
+  expect(
+    resolveSidebarNestPreviewBeforeKey({
+      activeThread: placed[1],
+      compareThreads: undefined,
+      groupThreadsByEnvironment: false,
+      parentThreadId: target.id,
+      pinnedRootNodes: [],
+      sections: [],
+      threads: placed,
+    }),
+  ).toBe("thread:sibling");
+});
+
+test("reordering an explicitly pinned root preserves its parent outside Pinned", () => {
+  const child = thread("child", { pinnedAt: 2, parentThreadId: "parent" });
+  const other = thread("other", { pinnedAt: 1 });
+  const lookup = collectSectionThreadDndLookup([], "chronological", [child, other]);
+  expect(resolveSectionThreadDropDecision(lookup, child.id, "pinned")?.kind).toBe("unchanged");
+  expect(resolveSectionThreadDropDecision(lookup, child.id, other.id)).toEqual({
+    kind: "reorder-pinned",
+    activeId: child.id,
+    overId: other.id,
+  });
 });
 
 const outline = (seq, role, preview, attachmentSummary = null) => ({
