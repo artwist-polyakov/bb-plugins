@@ -5,6 +5,11 @@ export interface ThreadFilter {
   days: Period;
 }
 
+export interface FilterHistory {
+  active: ThreadFilter;
+  recent: ThreadFilter[];
+}
+
 export const allThreads: ThreadFilter = { projectIds: [], days: null };
 const dayMs = 86_400_000;
 
@@ -39,4 +44,21 @@ export function rememberFilter(
         !ids.every((id) => item.projectIds.includes(id)),
     ),
   ].slice(0, 5);
+}
+
+export function visibleFilterHistory(
+  history: FilterHistory,
+  hidden: ReadonlySet<string>,
+): FilterHistory {
+  if (hidden.size === 0) return history;
+  function visible(filter: ThreadFilter): ThreadFilter {
+    return { ...filter, projectIds: filter.projectIds.filter((id) => !hidden.has(id)) };
+  }
+  const recent = history.recent.reduceRight<ThreadFilter[]>((items, filter) => {
+    const next = visible(filter);
+    // An empty project list means all projects. Drop a preset that has lost its last project.
+    if (filter.projectIds.length && !next.projectIds.length) return items;
+    return rememberFilter(items, next);
+  }, []);
+  return { active: visible(history.active), recent };
 }

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { useAtom } from "jotai";
+import { useSetAtom } from "jotai";
 import type { PluginSidebarProject } from "@get-bb/plugin-sdk/app";
 import { Icon } from "@/components/ui/icon";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -8,6 +8,7 @@ import {
   allThreads,
   hasFilter,
   rememberFilter,
+  type FilterHistory,
   type Period,
   type ThreadFilter,
 } from "../../shared/filter.js";
@@ -56,13 +57,17 @@ function useFilterMounts(scroll: HTMLElement) {
 export function GlobalFilter({
   scroll,
   projects,
+  history: { active, recent },
+  hasHiddenProjects,
 }: {
   scroll: HTMLElement;
   projects: readonly PluginSidebarProject[];
+  history: FilterHistory;
+  hasHiddenProjects: boolean;
 }) {
   const mounts = useFilterMounts(scroll);
   const ready = usePreferencesReady();
-  const [{ active, recent }, setState] = useAtom(globalFilterAtom);
+  const setState = useSetAtom(globalFilterAtom);
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const enabled = hasFilter(active);
@@ -140,7 +145,7 @@ export function GlobalFilter({
                       checked={!active.projectIds.length}
                       onChange={() => choose({ ...active, projectIds: [] })}
                     />
-                    All projects
+                    {hasHiddenProjects ? "All except hidden projects" : "All projects"}
                   </label>
                   {sorted
                     .filter((project) =>
