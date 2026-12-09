@@ -13,6 +13,13 @@ export interface FilterHistory {
 export const allThreads: ThreadFilter = { projectIds: [], days: null };
 const dayMs = 86_400_000;
 
+export function searchProjects<T extends { name: string }>(projects: readonly T[], query: string): T[] {
+  const term = query.trim().toLowerCase();
+  return projects
+    .filter((project) => project.name.toLowerCase().includes(term))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+
 export function hasFilter(filter: ThreadFilter): boolean {
   return filter.days !== null || filter.projectIds.length > 0;
 }
