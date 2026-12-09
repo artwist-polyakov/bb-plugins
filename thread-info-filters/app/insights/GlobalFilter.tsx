@@ -8,6 +8,7 @@ import {
   allThreads,
   hasFilter,
   rememberFilter,
+  searchProjects,
   type FilterHistory,
   type Period,
   type ThreadFilter,
@@ -78,7 +79,6 @@ export function GlobalFilter({
       : active.projectIds.length === 1
         ? filterLabel({ projectIds: active.projectIds, days: null }, projects)
         : "";
-  const sorted = [...projects].sort((a, b) => a.name.localeCompare(b.name));
   const choose = (next: ThreadFilter) => setState((old) => ({ ...old, active: next }));
   const close = () => {
     setState((old) =>
@@ -147,25 +147,21 @@ export function GlobalFilter({
                     />
                     {hasHiddenProjects ? "All except hidden projects" : "All projects"}
                   </label>
-                  {sorted
-                    .filter((project) =>
-                      project.name.toLowerCase().includes(search.trim().toLowerCase()),
-                    )
-                    .map((project) => (
-                      <label key={project.id}>
-                        <input
-                          type="checkbox"
-                          checked={active.projectIds.includes(project.id)}
-                          onChange={() => {
-                            const ids = new Set(active.projectIds);
-                            if (ids.has(project.id)) ids.delete(project.id);
-                            else ids.add(project.id);
-                            choose({ ...active, projectIds: [...ids].sort() });
-                          }}
-                        />
-                        {project.name}
-                      </label>
-                    ))}
+                  {searchProjects(projects, search).map((project) => (
+                    <label key={project.id}>
+                      <input
+                        type="checkbox"
+                        checked={active.projectIds.includes(project.id)}
+                        onChange={() => {
+                          const ids = new Set(active.projectIds);
+                          if (ids.has(project.id)) ids.delete(project.id);
+                          else ids.add(project.id);
+                          choose({ ...active, projectIds: [...ids].sort() });
+                        }}
+                      />
+                      {project.name}
+                    </label>
+                  ))}
                 </div>
               </fieldset>
               {recent.length > 0 && (

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { matchesFilter, rememberFilter, allThreads, visibleFilterHistory } from "../shared/filter.ts";
+import { matchesFilter, rememberFilter, allThreads, searchProjects, visibleFilterHistory } from "../shared/filter.ts";
 import { readThreadStats } from "../shared/stats.ts";
 import { placeFilteredThreads, listParent, listSection, withoutHiddenProjects } from "../app/model/sidebar-thread.ts";
 import {
@@ -75,6 +75,14 @@ test("recents keep five distinct used combinations in order, including after cle
     ["4", "6", "5", "3", "2"].map((id) => [id, "b"]),
   );
   expect(rememberFilter(history, allThreads)).toEqual(history);
+});
+
+test("search matches part of a project name in either case and keeps the full list intact", () => {
+  const projects = [{ name: "План маршрута" }, { name: "Атлас" }, { name: "Карта маршрута" }];
+  expect(searchProjects(projects, "  МАРШ  ")).toEqual([projects[2], projects[0]]);
+  expect(searchProjects(projects, "  ")).toEqual([projects[1], projects[2], projects[0]]);
+  expect(searchProjects(projects, "компас")).toEqual([]);
+  expect(projects[0].name).toBe("План маршрута");
 });
 
 test("hidden projects are removed from the picker history without broadening recent presets", () => {

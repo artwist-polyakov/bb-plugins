@@ -165,6 +165,11 @@
   overscroll-behavior: contain;
   max-height: 12rem;
 }
+.tif-settings-projects {
+  max-height: none;
+  min-height: 2rem;
+  align-content: start;
+}
 .tif-projects label,
 .tif-recents button {
   display: flex;
