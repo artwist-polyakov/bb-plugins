@@ -1,4 +1,4 @@
-import type { PluginSidebarThread } from "@get-bb/plugin-sdk/app";
+import type { PluginSidebarThread, PluginSidebarThreadsState } from "@get-bb/plugin-sdk/app";
 
 export type SidebarThread = PluginSidebarThread & {
   listParentId?: string | null;
@@ -32,4 +32,19 @@ export function placeFilteredThreads(
     }
     return { ...thread, listParentId: null, listSectionId: ancestor.sectionId };
   });
+}
+
+export function withoutHiddenProjects(
+  source: PluginSidebarThreadsState,
+  hidden: ReadonlySet<string>,
+): PluginSidebarThreadsState {
+  if (!hidden.size) return source;
+  return {
+    ...source,
+    projects: source.projects.filter((project) => !hidden.has(project.id)),
+    threads: placeFilteredThreads(
+      source.threads,
+      source.threads.filter((thread) => !thread.isHidden && !hidden.has(thread.projectId)),
+    ),
+  };
 }

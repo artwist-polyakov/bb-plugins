@@ -7,10 +7,10 @@ import {
 } from "@get-bb/plugin-sdk/app";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { threadListRpcContract } from "../../shared/contract.js";
-import { hasFilter, matchesFilter } from "../../shared/filter.js";
+import { hasFilter, matchesFilter, visibleFilterHistory } from "../../shared/filter.js";
 import { globalFilterAtom, sidebarThreadLifecyclesAtom } from "../preferences/atoms.js";
 import { buildSidebarData, getSidebarData, SidebarDataContext } from "../model/use-sidebar-data.js";
-import { listSection, placeFilteredThreads } from "../model/sidebar-thread.js";
+import { listSection, placeFilteredThreads, withoutHiddenProjects } from "../model/sidebar-thread.js";
 import { GlobalFilter } from "./GlobalFilter.js";
 import { StatStore, threadRevision } from "./stat-store.js";
 import { ThreadInfo, ClockContext, StatsContext, InfoDialogContext } from "./ThreadInfo.js";
@@ -20,9 +20,11 @@ const zero = () => 0;
 
 export function SidebarInsights({
   scrollElement,
+  hiddenProjectIds,
   children,
 }: {
   scrollElement: HTMLElement;
+  hiddenProjectIds: readonly string[];
   children: ReactNode;
 }) {
   const rpc = useRpc<typeof threadListRpcContract>();
@@ -32,8 +34,12 @@ export function SidebarInsights({
   const infoOpen = infoThread !== null;
   const infoDialog = useMemo(() => ({ show: setInfoThread, isOpen: infoOpen }), [infoOpen]);
   const lifecycles = useAtomValue(sidebarThreadLifecyclesAtom);
-  const source = experimental_useSidebarThreads({ experimental_lifecycles: lifecycles });
-  const { active: filter } = useAtomValue(globalFilterAtom);
+  const fullSource = experimental_useSidebarThreads({ experimental_lifecycles: lifecycles });
+  const saved = useAtomValue(globalFilterAtom);
+  const hidden = useMemo(() => new Set(hiddenProjectIds), [hiddenProjectIds]);
+  const source = useMemo(() => withoutHiddenProjects(fullSource, hidden), [fullSource, hidden]);
+  const history = useMemo(() => visibleFilterHistory(saved, hidden), [saved, hidden]);
+  const filter = history.active;
   const filtering = hasFilter(filter);
   const byDate = filter.days !== null;
   const archived = source.experimental_archived;
@@ -90,7 +96,7 @@ export function SidebarInsights({
       if (value?.error) errors++;
       return matchesFilter(filter, thread.projectId, value?.stats?.last?.at ?? null, now);
     });
-    const placed = placeFilteredThreads(source.threads, matches);
+    const placed = placeFilteredThreads(fullSource.threads, matches);
     const projects = new Set(placed.map((t) => t.projectId));
     const sections = new Set(placed.map(listSection));
     const data = buildSidebarData(
@@ -109,23 +115,28 @@ export function SidebarInsights({
       errors,
       empty: matches.length === 0,
     };
-  }, [base, candidates, source, filter, filtering, byDate, now, store, statsRevision]);
+  }, [base, candidates, source, fullSource.threads, filter, filtering, byDate, now, store, statsRevision]);
   const revealReady = source.status === "ready" && !projection.loading && !archivePending;
   const model = useMemo(
     () => ({
       ...projection.data,
       archived: source.experimental_archived,
-      sourceThreads: source.threads,
+      sourceThreads: fullSource.threads,
       revealReady,
     }),
-    [projection.data, source.experimental_archived, source.threads, revealReady],
+    [projection.data, source.experimental_archived, fullSource.threads, revealReady],
   );
   const selected = infoThread && (source.threads.find((t) => t.id === infoThread.id) ?? infoThread);
   return (
     <StatsContext.Provider value={store}>
       <ClockContext.Provider value={now}>
         <InfoDialogContext.Provider value={infoDialog}>
-          <GlobalFilter scroll={scrollElement} projects={source.projects} />
+          <GlobalFilter
+            scroll={scrollElement}
+            projects={source.projects}
+            history={history}
+            hasHiddenProjects={hidden.size > 0}
+          />
           {archivePending && (
             <p className="tif-list-status" role="status">
               Checking archived threads…

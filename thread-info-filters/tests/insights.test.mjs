@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
-import { matchesFilter, rememberFilter, allThreads } from "../shared/filter.ts";
+import { matchesFilter, rememberFilter, allThreads, visibleFilterHistory } from "../shared/filter.ts";
 import { readThreadStats } from "../shared/stats.ts";
-import { placeFilteredThreads, listParent, listSection } from "../app/model/sidebar-thread.ts";
+import { placeFilteredThreads, listParent, listSection, withoutHiddenProjects } from "../app/model/sidebar-thread.ts";
 import {
   buildSectionThreadList,
   resolveSidebarProjectId,
@@ -77,6 +77,22 @@ test("recents keep five distinct used combinations in order, including after cle
   expect(rememberFilter(history, allThreads)).toEqual(history);
 });
 
+test("hidden projects are removed from the picker history without broadening recent presets", () => {
+  const mixed = { projectIds: ["a", "b"], days: 30 };
+  const onlyHidden = { projectIds: ["b"], days: 10 };
+  const onlyVisible = { projectIds: ["a"], days: 30 };
+  const dateOnly = { projectIds: [], days: 90 };
+  const saved = { active: mixed, recent: [onlyHidden, mixed, dateOnly, onlyVisible] };
+  const hidden = new Set(["b"]);
+  expect(visibleFilterHistory(saved, hidden)).toEqual({
+    active: onlyVisible, recent: [onlyVisible, dateOnly],
+  });
+  expect(visibleFilterHistory({ active: onlyHidden, recent: [] }, hidden).active)
+    .toEqual({ projectIds: [], days: 10 });
+  expect(visibleFilterHistory(saved, new Set())).toBe(saved);
+  expect(saved.active.projectIds).toEqual(["a", "b"]);
+});
+
 function thread(id, fields = {}) {
   return {
     id,
@@ -92,6 +108,28 @@ function thread(id, fields = {}) {
     ...fields,
   };
 }
+
+test("all projects excludes hidden projects across sections and keeps new and empty projects", () => {
+  const hiddenParent = thread("parent", { projectId: "b", sectionId: "maps", pinnedAt: now });
+  const child = thread("child", { parentThreadId: "parent" });
+  const source = {
+    status: "ready",
+    projects: ["a", "b", "new", "empty"].map((id) => ({ id })),
+    sections: [{ id: "maps" }],
+    threads: [hiddenParent, child, thread("old", { projectId: "b", archivedAt: now }), thread("new", { projectId: "new" })],
+    experimental_archived: { status: "ready", hasNextPage: true },
+  };
+  const visible = withoutHiddenProjects(source, new Set(["b"]));
+  expect(visible.projects.map((p) => p.id)).toEqual(["a", "new", "empty"]);
+  expect(visible.threads.map((t) => t.id)).toEqual(["child", "new"]);
+  expect(listParent(visible.threads[0])).toBeNull();
+  expect(listSection(visible.threads[0])).toBe("maps");
+  expect(buildPinnedSidebarState({ threads: visible.threads, sourceThreads: source.threads })
+    .rootNodes.map((node) => node.thread.id)).toEqual(["child"]);
+  expect(visible.experimental_archived).toBe(source.experimental_archived);
+  expect(withoutHiddenProjects(source, new Set())).toBe(source);
+  expect(withoutHiddenProjects(source, new Set(source.projects.map((p) => p.id))).threads).toEqual([]);
+});
 
 test("filtering promotes matching descendants and retains their actual section and inherited pin", () => {
   const root = thread("root", { sectionId: "s" });

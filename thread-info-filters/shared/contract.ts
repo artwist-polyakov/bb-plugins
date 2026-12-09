@@ -30,7 +30,17 @@ export type StatsResult = z.infer<typeof statsResult>;
 
 export const preferenceReply = z.object({ key: z.string(), value: z.json() });
 export const preferenceList = z.object({ preferences: z.record(z.string(), z.json()) });
+export const HIDDEN_PROJECTS_TAG = "hidden-projects";
 export const threadListRpcContract = defineRpcContract({
+  listHiddenProjects: {
+    input: z.null(),
+    output: z.array(z.string()),
+    tags: () => [HIDDEN_PROJECTS_TAG],
+  },
+  setProjectHidden: {
+    input: z.object({ projectId: z.string().regex(/^proj_[\w-]+$/).max(160), hidden: z.boolean() }),
+    output: z.null(),
+  },
   listPreferences: { input: z.null(), output: preferenceList },
   setPreference: {
     input: z.object({ key, value: z.json(), origin: z.string().min(1).optional() }),

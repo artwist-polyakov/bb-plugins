@@ -1,5 +1,6 @@
 import type { BbPluginApi } from "@get-bb/plugin-sdk";
 import {
+  HIDDEN_PROJECTS_TAG,
   preferenceList,
   preferenceReply,
   threadListRpcContract,
@@ -14,6 +15,8 @@ import {
 import { readThreadStats, type ThreadStats } from "./shared/stats.js";
 
 export { threadListRpcContract } from "./shared/contract.js";
+
+const hiddenProjectPrefix = "hidden-project:";
 
 export default function threadInfoFilters(bb: BbPluginApi): void {
   const cache = new Map<string, { revision: string; read: Promise<ThreadStats> }>();
@@ -38,6 +41,17 @@ export default function threadInfoFilters(bb: BbPluginApi): void {
     cache.delete(thread.id);
   });
   bb.rpc.register(threadListRpcContract, {
+    async listHiddenProjects() {
+      const keys = await bb.storage.kv.list(hiddenProjectPrefix);
+      return keys.map((key) => key.slice(hiddenProjectPrefix.length)).sort();
+    },
+    async setProjectHidden({ projectId, hidden }) {
+      const key = hiddenProjectPrefix + projectId;
+      if (hidden) await bb.storage.kv.set(key, true);
+      else await bb.storage.kv.delete(key);
+      bb.rpc.experimental_invalidate([HIDDEN_PROJECTS_TAG]);
+      return null;
+    },
     async listPreferences() {
       const base = await bb.sdk.plugins.callRpc({
         pluginId: "thread-list",

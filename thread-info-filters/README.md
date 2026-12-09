@@ -8,6 +8,8 @@ See when each sidebar thread last received a message. Hover over a thread to rea
 
 [Project and date filters](assets/marketplace/global-filter.png) · [Touch screen](assets/marketplace/touch-info.png)
 
+Under **Settings → Plugins → Thread Info & Filters → Hidden projects**, check the projects you want to hide. Their threads disappear from every sidebar section, and their names disappear from **Global filter**. **All except hidden projects** includes new projects automatically. Clearing the filter keeps these exclusions. Uncheck a project in settings to show it again.
+
 ## Local installation
 
 From the collection root, run
