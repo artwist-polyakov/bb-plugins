@@ -938,8 +938,32 @@ function LimitsOverlay() {
     values.collapsedProvider !== "auto"
       ? visible.find((block) => block.providerId === values.collapsedProvider)
       : undefined;
-  const primary = resolved ?? pinned ?? byScarcest[0];
-  if (primary === undefined) return null;
+  // Local harnesses (ollama, lmstudio, vllm, …) have no usage limits — the
+  // pill collapses to a tiny "∞ local" badge instead of rings that would
+  // lie. Detected from the model's route prefix in the thread's events.
+  const LOCAL_ROUTES = new Set([
+    "local",
+    "ollama",
+    "lmstudio",
+    "vllm",
+    "gguf",
+    "llama",
+    "llamafile",
+    "koboldcpp",
+    "jan",
+    "lm",
+  ]);
+  const localMode = (() => {
+    const model = threadModel?.model;
+    if (typeof model !== "string" || model === "") return false;
+    const route = model.split("/")[0].toLowerCase();
+    return LOCAL_ROUTES.has(route) || /\blocal\b/i.test(model);
+  })();
+
+  const primary = localMode
+    ? (byScarcest[0] ?? resolved ?? pinned)
+    : (resolved ?? pinned ?? byScarcest[0]);
+  if (primary === undefined && !localMode) return null;
 
   // Double-click collapses the pill to a single dot (and back). Kept in the
   // window's localStorage — no server round-trip for a purely visual pref.
@@ -1085,7 +1109,24 @@ function LimitsOverlay() {
   animation: limits-ping-kf 420ms ease-out forwards;
 }
       `}</style>
-      {minimized ? (
+      {localMode ? (
+        <div
+          onPointerDown={onDragStart}
+          onPointerMove={onDragMove}
+          onPointerUp={onDragEnd}
+          onPointerCancel={onDragEnd}
+          role="img"
+          aria-label="Local harness — no usage limits"
+          title="Local harness — no usage limits"
+          onClick={() => setTimeout(openDialog, 200)}
+          className={`pointer-events-auto flex cursor-pointer touch-none select-none items-center gap-1 rounded-full border border-border/60 bg-background/75 px-2.5 py-1 text-[11px] text-muted-foreground shadow-sm backdrop-blur-md [-webkit-app-region:no-drag] ${
+            minimized ? "px-1.5 py-1" : ""
+          } ${dragging ? "cursor-grabbing shadow-lg" : ""}`}
+        >
+          <span aria-hidden="true">∞</span>
+          {minimized ? null : <span>local</span>}
+        </div>
+      ) : minimized ? (
         <div className={`group/chip pointer-events-auto relative flex cursor-pointer touch-none select-none items-center rounded-full border border-border/60 bg-background/75 p-1.5 shadow-sm backdrop-blur-md [-webkit-app-region:no-drag] ${
           dragging ? "scale-110 cursor-grabbing shadow-lg" : ""
         } ${dotPulse.pulsing || dataPulse.pulsing ? "limits-ring-pulse" : ""}`}
