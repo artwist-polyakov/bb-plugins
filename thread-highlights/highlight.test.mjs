@@ -53,6 +53,37 @@ describe("resolveThreadHighlight", () => {
     assert.equal(resolveThreadHighlight(thread, makeOptions()), "waiting");
   });
 
+  it("keeps an unread error red", () => {
+    const thread = makeThread({
+      status: "error",
+      runtimeStatus: "error",
+      indicator: "unread-error",
+      isUnread: true,
+    });
+    assert.equal(resolveThreadHighlight(thread, makeOptions()), "waiting");
+  });
+
+  it("clears the red mark once the failed thread has been read", () => {
+    const thread = makeThread({
+      status: "error",
+      runtimeStatus: "error",
+      indicator: "none",
+      isUnread: false,
+    });
+    assert.equal(resolveThreadHighlight(thread, makeOptions()), null);
+  });
+
+  it("keeps a pending question red after the thread has been read", () => {
+    const thread = makeThread({
+      status: "error",
+      runtimeStatus: "error",
+      indicator: "waiting-for-input",
+      hasPendingInteraction: true,
+      isUnread: false,
+    });
+    assert.equal(resolveThreadHighlight(thread, makeOptions()), "waiting");
+  });
+
   it("marks live runtime work as working", () => {
     const thread = makeThread({ runtimeStatus: "active", isUnread: true });
     assert.equal(resolveThreadHighlight(thread, makeOptions()), "working");

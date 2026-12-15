@@ -2,7 +2,7 @@ bb's thread list already shows a thread's state with small icons. Thread Highlig
 
 ## What you get
 
-- **Red tint: the thread waits for you.** The agent is waiting for input, a permission request or an answer is pending, or the thread has stopped with an error.
+- **Red tint: the thread waits for you.** The agent is waiting for input, a permission request or an answer is pending, or the thread has stopped with an error you have not seen yet. An error mark clears once you open the thread and returns only if the thread fails again; a pending question or permission request stays red until you answer it.
 - **White shimmer: the thread is working.** An agent, command, process or background task is running; the row keeps a quiet moving highlight until it ends.
 - **Green tint: the result is ready and unreviewed.** The work finished while you were not looking at the thread.
 
