@@ -107,12 +107,13 @@ function baseTone(
   activeThreadId: string | null,
   isAppFocused: boolean,
 ): ThreadHighlightTone | null {
+  // An error counts as waiting only while BB still reports it as unread: opening
+  // the thread clears the mark, and it returns when the thread fails again. A
+  // pending question or permission request stays red until it is answered.
   if (
     thread.indicator === "waiting-for-input" ||
     thread.indicator === "unread-error" ||
-    thread.hasPendingInteraction ||
-    thread.status === "error" ||
-    thread.runtimeStatus === "error"
+    thread.hasPendingInteraction
   ) {
     return "waiting";
   }
