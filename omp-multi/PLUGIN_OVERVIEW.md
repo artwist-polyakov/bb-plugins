@@ -2,7 +2,7 @@ OMP Multi starts oh-my-pi over ACP with rules and skills from the working copies
 
 ## Get started
 
-1. Install and configure `omp` on the machine that runs the project.
+1. Install and configure `omp` on the machine that runs the project. Like built-in OMP, this entry appears when the connected host detects `omp` on its PATH.
 2. Add repositories under **Settings → Projects → Folders** and select any folder worktrees in the new thread composer.
 3. Pick **OMP Multi** and a model. Use **Hand off to new thread** to continue an existing task.
 

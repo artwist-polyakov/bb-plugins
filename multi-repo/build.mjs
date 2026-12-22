@@ -4,7 +4,7 @@ import { copyFile, mkdtemp, readdir, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-const revision = "30c7d166d4c3322b984810d1fd5d5965445a93ca";
+const revision = "28452d5892c193192874c896990f766058edd9d4";
 if (!process.argv[2]) throw new Error("Usage: node multi-repo/build.mjs <bb checkout>");
 const bb = resolve(process.argv[2]);
 const git = (...args) => execFileSync("git", args, { cwd: bb, encoding: "utf8" }).trim();

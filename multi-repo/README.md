@@ -41,14 +41,14 @@ Start a fresh thread after editing instructions or changing folders. Provider co
 
 bb installs only the selected subdirectory. Its `host.js` and `server.js` include the provider adapter and the required parts of bb’s provider sources. bb installs the pinned npm dependencies and builds the plugin locally. The three folders can be installed independently.
 
-The TypeScript here targets the bb monorepo layout. Use Node 22, pnpm 12.26.0 and a **disposable** checkout of the [pinned bb workspace](https://github.com/artwist-polyakov/bb/tree/30c7d166d4c3322b984810d1fd5d5965445a93ca). The pin supplies the workspace package, lockfile, native provider sources and test harness. The installed bb app is untouched.
+The TypeScript here targets the bb monorepo layout. Use Node 22, pnpm 12.26.0 and a **disposable** checkout of the [pinned bb workspace](https://github.com/artwist-polyakov/bb/tree/28452d5892c193192874c896990f766058edd9d4). The pin supplies the workspace package, lockfile, native provider sources and test harness. The installed bb app is untouched.
 
 From the root of this repository, with the bb CLI on PATH, run:
 
 ```sh
 bb_src="$(mktemp -d)/bb"
 git clone https://github.com/artwist-polyakov/bb.git "$bb_src"
-git -C "$bb_src" checkout --detach 30c7d166d4c3322b984810d1fd5d5965445a93ca
+git -C "$bb_src" checkout --detach 28452d5892c193192874c896990f766058edd9d4
 (cd "$bb_src" && pnpm install --frozen-lockfile)
 node multi-repo/build.mjs "$bb_src"
 for id in codex-multi dsh-multi omp-multi; do

@@ -1,4 +1,7 @@
-import { expect, it, vi, afterEach } from "vitest";
+import { mkdtemp, mkdir, rm, symlink, unlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { expect, it, vi, afterEach, onTestFinished } from "vitest";
 import { withFolderContext } from "./bridge.js";
 import { prepareCodex } from "./codex.js";
 import { collectContext } from "./context.js";
@@ -119,8 +122,8 @@ it.each(["turn/start", "turn/steer"])(
     const options = {
       ...session.options,
       providerOptions: {
-        additionalDirectories: ["/api"],
-        additionalWorkspaceWriteRoots: ["/api"],
+        additionalDirectories: [tmpdir()],
+        additionalWorkspaceWriteRoots: [tmpdir()],
       },
     };
     send("thread/start", { ...session, options });
@@ -138,7 +141,7 @@ it.each(["turn/start", "turn/steer"])(
       ...turn,
       options: {
         ...options,
-        providerOptions: { additionalDirectories: ["/api"] },
+        providerOptions: { additionalDirectories: [tmpdir()] },
       },
     });
     await vi.waitFor(() =>
@@ -149,3 +152,124 @@ it.each(["turn/start", "turn/steer"])(
     expect(forwarded).toHaveBeenCalledTimes(2);
   },
 );
+
+it("prepares Codex steering for a fork without the revoked folder", async () => {
+  const { send, forwarded } = harness();
+  vi.mocked(resolveFolders)
+    .mockResolvedValueOnce(["/workspace", "/api"])
+    .mockResolvedValueOnce(["/workspace"]);
+  vi.mocked(collectContext)
+    .mockResolvedValueOnce({ instructions: "api", skillDirs: ["/skills"] })
+    .mockResolvedValueOnce({ instructions: "", skillDirs: [] });
+  const options = {
+    ...session.options,
+    providerOptions: {
+      additionalDirectories: [tmpdir()],
+      additionalWorkspaceWriteRoots: [tmpdir()],
+    },
+  };
+  send("thread/start", { ...session, options });
+  await vi.waitFor(() => expect(forwarded).toHaveBeenCalledTimes(1));
+  const turn = {
+    threadId: "t",
+    providerThreadId: "new",
+    input: [],
+    clientRequestId: "creq_abcdefghij",
+    expectedTurnId: "running",
+    interrupt: true,
+  };
+  send("turn/steer", { ...turn, options });
+  await vi.waitFor(() => expect(forwarded).toHaveBeenCalledTimes(2));
+  expect(JSON.parse(forwarded.mock.calls[1][0]).params).toMatchObject({
+    ...turn,
+    options: {
+      instructions: "baseline\n\napi",
+      providerOptions: { multiRepoSkillDirs: ["/skills"] },
+    },
+  });
+  send("turn/steer", {
+    ...turn,
+    options: {
+      ...session.options,
+      providerOptions: { additionalDirectories: [] },
+    },
+  });
+  await vi.waitFor(() => expect(forwarded).toHaveBeenCalledTimes(3));
+  expect(JSON.parse(forwarded.mock.calls[2][0]).params).toMatchObject({
+    ...turn,
+    options: {
+      instructions: "baseline",
+      providerOptions: { multiRepoSkillDirs: [], additionalDirectories: [] },
+    },
+  });
+});
+
+it("uses the source thread environment only for its staged checkpoint fork", async () => {
+  const { send, forwarded } = harness();
+  vi.mocked(resolveFolders).mockResolvedValue(["/workspace"]);
+  vi.mocked(collectContext).mockResolvedValue({
+    instructions: "",
+    skillDirs: [],
+  });
+  const lease = "a28ca600-ccda-4e72-b23e-c1e135125609";
+  const params = {
+    ...session,
+    threadId: `t:rewind:${lease}`,
+    options: { ...session.options, envVars: { BB_THREAD_ID: "t" } },
+    sourceProviderThreadId: "old",
+    sourceProviderCheckpointId: "cp",
+  };
+  send("thread/fork", params);
+  send("thread/start", params);
+  send("thread/fork", { ...params, threadId: `other:rewind:${lease}` });
+  send("thread/fork", { ...params, sourceProviderCheckpointId: undefined });
+  await vi.waitFor(() => expect(forwarded).toHaveBeenCalledTimes(4));
+  expect(
+    vi.mocked(resolveFolders).mock.calls.map(([args]) => args.threadId),
+  ).toEqual(["t", params.threadId, `other:rewind:${lease}`, params.threadId]);
+  expect(JSON.parse(forwarded.mock.calls[0][0]).params.threadId).toBe(
+    params.threadId,
+  );
+});
+
+it("blocks a DSH turn when the same attached path points to a different checkout", async () => {
+  const root = await mkdtemp(join(tmpdir(), "multi-link-"));
+  onTestFinished(() => rm(root, { recursive: true, force: true }));
+  const alias = join(root, "current");
+  const a = join(root, "a"),
+    b = join(root, "b");
+  await mkdir(a);
+  await mkdir(b);
+  await symlink(a, alias, "junction");
+  const { send, forwarded } = harness("check-roots");
+  const output = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+  vi.mocked(resolveFolders).mockResolvedValue(["/workspace", alias]);
+  vi.mocked(collectContext).mockResolvedValue({
+    instructions: "",
+    skillDirs: [],
+  });
+  const options = {
+    ...session.options,
+    providerOptions: {
+      additionalDirectories: [alias],
+      additionalWorkspaceWriteRoots: [alias],
+    },
+  };
+  send("thread/start", { ...session, options });
+  await vi.waitFor(() => expect(forwarded).toHaveBeenCalledTimes(1));
+  await unlink(alias);
+  await symlink(b, alias, "junction");
+  send("turn/start", {
+    threadId: "t",
+    providerThreadId: "new",
+    input: [],
+    clientRequestId: "creq_abcdefghij",
+    options,
+  });
+  await vi.waitFor(() =>
+    expect(output).toHaveBeenCalledWith(
+      expect.stringContaining("workspace permissions changed"),
+    ),
+  );
+  expect(forwarded).toHaveBeenCalledTimes(1);
+});
