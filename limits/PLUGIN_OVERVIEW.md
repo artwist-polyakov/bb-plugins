@@ -29,9 +29,11 @@ ones bb ships collectors for.
 
 - **GLM (Z.AI)**: put your API token in `~/.config/zai/tokens.env` as
   `ZAI_TOKEN=…` (the same file the common `zclaude` shell setup uses).
-- **Kimi Code**: install the kimi-code CLI and run `kimi login`. The plugin
-  reads its credentials (`~/.kimi-code/credentials/kimi-code*.json`) and
-  refreshes its own access tokens via the official token endpoint.
+- **Kimi Code**: install the kimi-code CLI and run `kimi login`
+  (`--region global` for kimi.ai, `--region mainland-cn` for kimi.com). The
+  plugin reads its credentials (`~/.kimi-code/credentials/kimi-code*.json`)
+  and refreshes its own access tokens via the official token endpoint. A Kimi
+  API key in OMP alone is not enough — see the README's "Kimi Code setup".
 - Chips for plans you have not configured simply stay hidden.
 
 ## Privacy

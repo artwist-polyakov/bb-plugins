@@ -11,7 +11,7 @@ has no collectors for, fetched directly by this plugin:
 - **Kimi Code**: `api.kimi.com/coding/v1/usages`, access token from the
   kimi-code CLI credentials (`~/.kimi-code/credentials/kimi-code.json` or
   `$KIMI_CODE_CREDENTIALS`); shows the 7-day and 5-hour windows. Hidden until
-  the credentials exist.
+  the credentials exist — see [Kimi Code setup](#kimi-code-setup).
 
 - **Top-strip overlay** (app-wide, via `experimental_appOverlay`): one chip
   per provider — a large brand mark, one small ring per limit window showing
@@ -27,6 +27,46 @@ has no collectors for, fetched directly by this plugin:
   Cursor, GLM (Z.AI) and Kimi Code are all on by default.
 - Data comes from `system.usageLimits()` behind a cached background refresh
   (`refreshSeconds`), with a disk fallback for Codex.
+
+## Kimi Code setup
+
+The Kimi Code chip reads credentials created by the official Kimi Code CLI.
+A Kimi API key configured only in OMP is **not** enough: without a CLI
+credential file the collector reports `not_installed`, the provider is left
+out of the snapshot, and no chip appears. Kimi requests themselves may still
+go through OMP — the CLI is needed once, on the same machine, only to sign in.
+
+1. Install the official CLI:
+
+   ```shell
+   curl -fsSL https://code.kimi.com/kimi-code/install.sh | bash
+   ```
+
+2. Open a new shell (or reload the rc file the installer updated) and sign in.
+   For the global/Singapore service at `kimi.ai`:
+
+   ```shell
+   kimi login --region global
+   ```
+
+   For the mainland China service at `kimi.com`:
+
+   ```shell
+   kimi login --region mainland-cn
+   ```
+
+   Finish the device-authorization flow. This writes a credential file under
+   `~/.kimi-code/credentials/`.
+
+3. Refresh the limits:
+
+   ```shell
+   bb limits refresh
+   ```
+
+The chip then shows the 7-day and 5-hour windows. With `refreshSeconds = 0`
+limits are refreshed only by hand, from the header dialog or `bb limits refresh`
+— a signed-in CLI alone does not make the chip poll on its own.
 
 ## UI components
 
