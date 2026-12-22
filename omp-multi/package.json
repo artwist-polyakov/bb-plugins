@@ -1,0 +1,48 @@
+{
+  "name": "bb-plugin-omp-multi",
+  "version": "0.2.1",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "bb": ">=0.52.0",
+    "bbPluginSdk": ">=0.6.255"
+  },
+  "keywords": [
+    "omp",
+    "oh-my-pi",
+    "acp",
+    "multi-repo",
+    "worktrees",
+    "skills",
+    "agents-md"
+  ],
+  "bb": {
+    "name": "OMP Multi",
+    "branding": {
+      "icon": "./icon.svg"
+    },
+    "description": "Use oh-my-pi across project folders. Load instructions from each active worktree as OMP rules and make its skills available at session start. Requires the omp CLI.",
+    "server": "./server.js",
+    "host": "./host.js",
+    "experimental_providers": [
+      {
+        "kind": "agent",
+        "id": "omp-multi",
+        "displayName": "OMP Multi"
+      }
+    ]
+  },
+  "bbMarketplace": {
+    "category": "agents-and-providers",
+    "screenshots": [
+      "./assets/marketplace/provider.png",
+      "./assets/marketplace/worktrees.png"
+    ]
+  },
+  "dependencies": {
+    "@get-bb/plugin-sdk": "0.6.329",
+    "smol-toml": "1.9.1",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
+  }
+}

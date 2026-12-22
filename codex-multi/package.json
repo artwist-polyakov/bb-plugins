@@ -1,0 +1,45 @@
+{
+  "name": "bb-plugin-codex-multi",
+  "version": "0.2.1",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "bb": ">=0.52.0",
+    "bbPluginSdk": ">=0.6.255"
+  },
+  "keywords": [
+    "codex",
+    "openai",
+    "multi-repo",
+    "worktrees",
+    "skills",
+    "agents-md"
+  ],
+  "bb": {
+    "name": "Codex Multi",
+    "branding": {
+      "icon": "./icon.svg"
+    },
+    "description": "Use Codex across the repositories in a bb project. Load each active worktree’s instructions and skills before the first turn. Requires the Codex CLI.",
+    "server": "./server.js",
+    "host": "./host.js",
+    "experimental_providers": [
+      {
+        "kind": "agent",
+        "id": "codex-multi",
+        "displayName": "Codex Multi"
+      }
+    ]
+  },
+  "bbMarketplace": {
+    "category": "agents-and-providers",
+    "screenshots": [
+      "./assets/marketplace/provider.png",
+      "./assets/marketplace/worktrees.png"
+    ]
+  },
+  "dependencies": {
+    "@get-bb/plugin-sdk": "0.6.329",
+    "zod": "4.6.7"
+  }
+}

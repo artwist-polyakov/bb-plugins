@@ -12,6 +12,11 @@ independent per-plugin releases (`<plugin>/vX.Y.Z` tags).
 | [project-icons](project-icons/) | Shows an emoji for each thread's project on the right of its sidebar row |
 | [thread-highlights](thread-highlights/) | Subtle status highlights on the native thread list rows: waiting, working, result ready for review |
 | [thread-info-filters](thread-info-filters/) | First and last messages, message counts, and a project and date filter across sidebar sections |
+| [Codex Multi](codex-multi/PLUGIN_OVERVIEW.md) | Codex app-server with instructions and skills from each active worktree |
+| [DSH ACP Multi](dsh-multi/PLUGIN_OVERVIEW.md) | DeepSeek DSH with multi-repo instructions, skills and scoped workspace writes |
+| [OMP Multi](omp-multi/PLUGIN_OVERVIEW.md) | oh-my-pi with worktree rules and skills over ACP |
+
+[Set up a multi-repo project and install one or more providers](multi-repo/).
 
 ## Development
 

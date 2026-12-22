@@ -1,0 +1,46 @@
+{
+  "name": "bb-plugin-dsh-multi",
+  "version": "0.2.1",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "bb": ">=0.52.0",
+    "bbPluginSdk": ">=0.6.255"
+  },
+  "keywords": [
+    "deepseek",
+    "dsh",
+    "acp",
+    "multi-repo",
+    "worktrees",
+    "skills",
+    "agents-md"
+  ],
+  "bb": {
+    "name": "DSH ACP Multi",
+    "branding": {
+      "icon": "./icon.svg"
+    },
+    "description": "Run DeepSeek’s DSH across project folders with per-repository instructions, skills and workspace write permissions for linked worktrees. Requires DSH with its ACP profile.",
+    "server": "./server.js",
+    "host": "./host.js",
+    "experimental_providers": [
+      {
+        "kind": "agent",
+        "id": "dsh-multi",
+        "displayName": "DSH ACP Multi"
+      }
+    ]
+  },
+  "bbMarketplace": {
+    "category": "agents-and-providers",
+    "screenshots": [
+      "./assets/marketplace/provider.png",
+      "./assets/marketplace/worktrees.png"
+    ]
+  },
+  "dependencies": {
+    "@get-bb/plugin-sdk": "0.6.329",
+    "zod": "4.6.7"
+  }
+}

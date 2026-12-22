@@ -9,6 +9,9 @@
     { "name": "finder-first", "source": "./finder-first" },
     { "name": "project-icons", "source": "./project-icons" },
     { "name": "thread-highlights", "source": "./thread-highlights" },
-    { "name": "thread-info-filters", "source": "./thread-info-filters" }
+    { "name": "thread-info-filters", "source": "./thread-info-filters" },
+    { "name": "codex-multi", "source": "./codex-multi" },
+    { "name": "dsh-multi", "source": "./dsh-multi" },
+    { "name": "omp-multi", "source": "./omp-multi" }
   ]
 }

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+  <clipPath id="base"><path d="M0 0H24V13.5L18 10.5L10.5 14.25V24H0Z"/></clipPath>
+  <g clip-path="url(#base)"><g transform="translate(-3 0) scale(.83 1)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="currentColor">
+  <title>oh-my-pi</title>
+  <path d="M10 14h44v9H43v33h-9V23h-9v22h-9V23H10z"/>
+</svg>
+</g></g>
+  <path d="M12 16L18 13L24 16L18 19ZM12 18L18 21L24 18V20.5L18 23.5L12 20.5Z"/>
+</svg>
